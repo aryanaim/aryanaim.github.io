@@ -830,6 +830,32 @@ if (!window.__NO_GPU) {
   .pg-field output { color: var(--ink); letter-spacing: 0.04em; }
   .pg-field small { font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); }
   .pg-field input[type="range"] { width: 100%; margin: 0; accent-color: var(--ink); }
+  .pg-field label > span { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 4px 6px; }
+  /* the real term, for readers who know it */
+  .pg-tag {
+    font-size: 9.5px; letter-spacing: 0.04em; text-transform: none;
+    border: 1px solid var(--rule-2); border-radius: 3px; padding: 0 4px;
+  }
+  .pg-more { margin-top: 28px; }
+  .pg-more summary {
+    display: flex; justify-content: space-between; align-items: baseline;
+    list-style: none; cursor: pointer;
+    font-family: var(--font-replica-mono); font-size: 10px;
+    color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.18em;
+    padding-bottom: 10px; margin-bottom: 14px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .pg-more summary::-webkit-details-marker { display: none; }
+  .pg-more summary::after { content: "+"; color: var(--ink); letter-spacing: 0; }
+  .pg-more[open] summary::after { content: "−"; }
+
+  .pg-nav { display: flex; align-items: center; gap: 14px; }
+  .pg-stepno {
+    font-family: var(--font-replica-mono); font-size: 10px;
+    color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.14em;
+  }
+  .pg-btn.go { color: var(--bg); background: var(--ink); border-color: var(--ink); }
+  .pg-btn:disabled { opacity: 0.3; cursor: default; }
 
   .seg { display: flex; flex-wrap: wrap; gap: 6px; }
   .seg button, .pg-btn {
@@ -842,15 +868,15 @@ if (!window.__NO_GPU) {
                 transform 140ms cubic-bezier(.16,1,.3,1);
     -webkit-tap-highlight-color: transparent;
   }
-  .seg button:active, .pg-btn:active { transform: scale(0.97); }
+  .seg button:active, .pg-btn:not(:disabled):active { transform: scale(0.97); }
   .seg button b { font-weight: 400; color: var(--ink); margin-right: 4px; }
   .seg button[aria-pressed="true"] { color: var(--bg); background: var(--ink); border-color: var(--ink); }
   .seg button[aria-pressed="true"] b { color: var(--bg); }
   @media (hover: hover) and (pointer: fine) {
-    .seg button:hover, .pg-btn:hover { color: var(--ink); border-color: var(--ink-soft); }
-    .seg button[aria-pressed="true"]:hover { color: var(--bg); }
+    .seg button:hover, .pg-btn:not(:disabled):hover, .pg-more summary:hover { color: var(--ink); border-color: var(--ink-soft); }
+    .seg button[aria-pressed="true"]:hover, .pg-btn.go:hover { color: var(--bg); }
   }
-  .seg button:focus-visible, .pg-btn:focus-visible,
+  .seg button:focus-visible, .pg-btn:focus-visible, .pg-more summary:focus-visible,
   .pg-field input:focus-visible, #pg-canvas:focus-visible {
     outline: 1px solid var(--ink); outline-offset: 3px;
   }
@@ -878,6 +904,10 @@ if (!window.__NO_GPU) {
   .pg-legend .mk.dot { width: 3px; height: 3px; border: 0; border-radius: 0; background: var(--ink); vertical-align: 2px; }
   .pg-caption { min-height: 6.4em; max-width: 680px; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
   .pg-caption b { font-weight: 400; color: var(--ink); }
+  .pg-caption .hood {
+    display: block; margin-top: 10px;
+    font-family: var(--font-replica-mono); font-size: 10.5px; line-height: 1.6; letter-spacing: 0.02em;
+  }
 
   .pg-buckets { display: flex; flex-wrap: wrap; gap: 8px; }
   .bk { display: grid; gap: 7px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 4px; }
@@ -941,6 +971,7 @@ if (!window.__NO_GPU) {
   }
   @media (hover: none) and (pointer: coarse) {
     .seg button, .pg-btn { padding: 11px 14px; }
+    .pg-more summary { padding-top: 12px; padding-bottom: 12px; }
   }
 </style>
 
@@ -1019,85 +1050,91 @@ if (!window.__NO_GPU) {
     <div class="pg-head">
       <h2 id="pg-title">playground</h2>
       <p>
-        A small Caracal index over 2-D points, built and searched in your browser. <b>Drag the query</b> around the map, then switch the view to see the same search as the server sees it and as the client does. The real thing runs these steps on vectors with a hundred-odd dimensions, under encryption.
+        Every dot is a stored item and the ring is your search. <b>Drag the ring</b>, then press <b>next</b> to follow one private search in four steps, or switch views to compare what the server and you each get to see. The real system does the same with vectors of a hundred-odd dimensions, under encryption.
       </p>
     </div>
     <div class="pg-grid">
 
       <div class="pg-col pg-controls">
-        <h3>data</h3>
-        <div class="pg-field">
-          <span class="pg-k" id="pg-ds-label">shape</span>
-          <div class="seg" role="group" aria-labelledby="pg-ds-label" data-key="dataset">
-            <button type="button" data-v="blobs" aria-pressed="true">blobs</button>
-            <button type="button" data-v="rings" aria-pressed="false">rings</button>
-            <button type="button" data-v="spiral" aria-pressed="false">spiral</button>
-            <button type="button" data-v="uniform" aria-pressed="false">uniform</button>
-          </div>
-        </div>
-        <div class="pg-field">
-          <label for="pg-n">vectors <output for="pg-n" id="pg-n-out">800</output></label>
-          <input type="range" id="pg-n" min="200" max="2000" step="100" value="800" />
-        </div>
-        <div class="pg-field">
-          <label for="pg-noise">noise <output for="pg-noise" id="pg-noise-out">20%</output></label>
-          <input type="range" id="pg-noise" min="0" max="50" step="5" value="20" />
-        </div>
-        <button type="button" class="pg-btn" id="pg-regen">new data</button>
-
-        <h3>index</h3>
-        <div class="pg-field">
-          <label for="pg-lists">lists <output for="pg-lists" id="pg-lists-out">16</output></label>
-          <input type="range" id="pg-lists" min="4" max="64" step="1" value="16" />
-          <small>K-means clusters. Each is a list of the vectors nearest its centroid.</small>
-        </div>
-
         <h3>search</h3>
         <div class="pg-field">
-          <label for="pg-nprobe">nprobe <output for="pg-nprobe" id="pg-nprobe-out">4</output></label>
+          <label for="pg-nprobe"><span>groups to search <span class="pg-tag">nprobe</span></span> <output for="pg-nprobe" id="pg-nprobe-out">4</output></label>
           <input type="range" id="pg-nprobe" min="1" max="8" step="1" value="4" />
-          <small>Lists to open per search. The lists are packed into this many buckets, and each bucket gets one PIR query.</small>
+          <small>How many nearby groups to look inside. More means fewer misses, but more work.</small>
         </div>
         <div class="pg-field">
-          <label for="pg-k">k <output for="pg-k" id="pg-k-out">8</output></label>
+          <label for="pg-k"><span>results to return <span class="pg-tag">k</span></span> <output for="pg-k" id="pg-k-out">8</output></label>
           <input type="range" id="pg-k" min="1" max="20" step="1" value="8" />
-          <small>Nearest vectors to return.</small>
+          <small>How many of the closest points you want back.</small>
         </div>
+
+        <details class="pg-more">
+          <summary>more settings</summary>
+          <div class="pg-field">
+            <span class="pg-k" id="pg-ds-label">shape of the data</span>
+            <div class="seg" role="group" aria-labelledby="pg-ds-label" data-key="dataset">
+              <button type="button" data-v="blobs" aria-pressed="true">blobs</button>
+              <button type="button" data-v="rings" aria-pressed="false">rings</button>
+              <button type="button" data-v="spiral" aria-pressed="false">spiral</button>
+              <button type="button" data-v="uniform" aria-pressed="false">uniform</button>
+            </div>
+          </div>
+          <div class="pg-field">
+            <label for="pg-n">points <output for="pg-n" id="pg-n-out">800</output></label>
+            <input type="range" id="pg-n" min="200" max="2000" step="100" value="800" />
+          </div>
+          <div class="pg-field">
+            <label for="pg-noise">noise <output for="pg-noise" id="pg-noise-out">20%</output></label>
+            <input type="range" id="pg-noise" min="0" max="50" step="5" value="20" />
+          </div>
+          <div class="pg-field">
+            <label for="pg-lists"><span>number of groups <span class="pg-tag">IVF lists</span></span> <output for="pg-lists" id="pg-lists-out">16</output></label>
+            <input type="range" id="pg-lists" min="4" max="64" step="1" value="16" />
+            <small>When the index is built, the points are sorted into this many groups by k-means, each around a centre.</small>
+          </div>
+          <button type="button" class="pg-btn" id="pg-regen">new data</button>
+        </details>
       </div>
 
       <div class="pg-col pg-stage">
         <div class="seg" role="group" aria-label="view" data-key="view">
-          <button type="button" data-v="plain" aria-pressed="true">plaintext</button>
-          <button type="button" data-v="server" aria-pressed="false">server's view</button>
-          <button type="button" data-v="client" aria-pressed="false">client's view</button>
+          <button type="button" data-v="plain" aria-pressed="true">full picture</button>
+          <button type="button" data-v="server" aria-pressed="false">what the server sees</button>
+          <button type="button" data-v="client" aria-pressed="false">what you see</button>
         </div>
         <div class="pg-canvas-wrap">
           <canvas id="pg-canvas" tabindex="0" role="img" aria-label="Map of the index. Drag, or focus it and use the arrow keys, to move the query." aria-describedby="pg-caption"></canvas>
         </div>
         <p class="pg-legend" id="pg-legend"></p>
         <div class="seg" role="group" aria-label="search step" data-key="stage">
-          <button type="button" data-v="1" aria-pressed="false"><b>1</b>score lists</button>
-          <button type="button" data-v="2" aria-pressed="false"><b>2</b>pick lists</button>
-          <button type="button" data-v="3" aria-pressed="false"><b>3</b>fetch lists</button>
-          <button type="button" data-v="4" aria-pressed="true"><b>4</b>rank vectors</button>
+          <button type="button" data-v="1" aria-pressed="true"><b>1</b>score groups</button>
+          <button type="button" data-v="2" aria-pressed="false"><b>2</b>pick groups</button>
+          <button type="button" data-v="3" aria-pressed="false"><b>3</b>download</button>
+          <button type="button" data-v="4" aria-pressed="false"><b>4</b>rank results</button>
+        </div>
+        <div class="pg-nav">
+          <button type="button" class="pg-btn" id="pg-prev" disabled>← back</button>
+          <span class="pg-stepno" id="pg-stepno">step 1 of 4</span>
+          <button type="button" class="pg-btn go" id="pg-next">next →</button>
         </div>
         <p class="pg-caption" id="pg-caption"></p>
+        <span class="pg-k">groups, packed into buckets</span>
         <div class="pg-buckets" id="pg-buckets"></div>
       </div>
 
       <div class="pg-col pg-out">
-        <h3>result</h3>
+        <h3>how good is the answer?</h3>
         <div class="pg-metric">
           <span class="value" id="pg-recall"></span>
-          <span class="label">returned ids that match an exact search over every vector</span>
+          <span class="label" id="pg-recall-label"></span>
         </div>
         <dl class="pg-stats">
-          <div><dt>lists scored</dt><dd id="pg-s-scored"></dd></div>
-          <div><dt>lists fetched</dt><dd id="pg-s-fetched"></dd></div>
-          <div><dt>PIR queries</dt><dd id="pg-s-pir"></dd></div>
-          <div><dt>vectors ranked</dt><dd id="pg-s-ranked"></dd></div>
+          <div><dt>groups checked</dt><dd id="pg-s-scored"></dd></div>
+          <div><dt>groups downloaded</dt><dd id="pg-s-fetched"></dd></div>
+          <div><dt>download requests</dt><dd id="pg-s-pir"></dd></div>
+          <div><dt>points compared</dt><dd id="pg-s-ranked"></dd></div>
         </dl>
-        <h3>returned ids</h3>
+        <h3>results you get</h3>
         <ol class="pg-ids" id="pg-ids"></ol>
         <h3>this view knows</h3>
         <p class="pg-knows" id="pg-knows"></p>
@@ -1410,7 +1447,7 @@ if (!window.__NO_GPU) {
     const SPAN = 1.15; // world units from the centre to the canvas edge
 
     const S = { dataset: 'blobs', n: 800, noise: 20, lists: 16, nprobe: 4, k: 8,
-                view: 'plain', stage: 4, seed: 7, q: [0.3, -0.25] };
+                view: 'plain', stage: 1, seed: 7, q: [0.3, -0.25], moved: false };
     let pts = [], listOf = [], lists = [], C = [], bucketOf = [], R = null;
     let W = 0, dpr = 1, CW = 0, own = null, img = null;
     const layer = document.createElement('canvas'), lctx = layer.getContext('2d');
@@ -1629,31 +1666,51 @@ if (!window.__NO_GPU) {
       }
 
       if (v !== 'server') {
+        const qx = px(S.q[0]), qy = px(S.q[1]);
         ring(S.q, 9, 2);
-        ctx.beginPath(); ctx.arc(px(S.q[0]), px(S.q[1]), 3.5, 0, 2 * Math.PI);
+        ctx.beginPath(); ctx.arc(qx, qy, 3.5, 0, 2 * Math.PI);
         ctx.fillStyle = '#fff'; ctx.fill();
+        // shown until the first move, so newcomers know the ring is the handle
+        if (!S.moved) {
+          const left = qx > W - 90;
+          ctx.font = '11px "JetBrains Mono", monospace';
+          ctx.textAlign = left ? 'right' : 'left'; ctx.textBaseline = 'middle';
+          ctx.lineWidth = 3; ctx.strokeStyle = '#000';
+          ctx.strokeText('drag me', qx + (left ? -16 : 16), qy);
+          ctx.fillStyle = '#fff'; ctx.fillText('drag me', qx + (left ? -16 : 16), qy);
+          ctx.textAlign = 'start';
+        }
       }
 
       if (v === 'server') note('no query on this map: it arrived encrypted');
-      if (v === 'client') note('no vectors, centroids or distances: the client never holds them');
+      if (v === 'client') note('no stored points or groups: you never see them');
     }
 
     const MK = { q: '<i class="mk q"></i>', dot: '<i class="mk dot"></i>', plus: '<i>+</i>', ring: '<i class="mk"></i>', miss: '<i class="mk miss"></i>' };
     const LEGEND = {
-      plain: `<span>${MK.q}query</span><span>${MK.dot}stored vector</span><span>${MK.plus}list centroid, numbered by bucket</span><span>${MK.ring}returned</span><span>${MK.miss}exact top-k it missed</span>`,
-      server: `<span>${MK.dot}stored vector</span><span>${MK.plus}list centroid, numbered by bucket</span><span>no query, no result</span>`,
+      plain: `<span>${MK.q}your query</span><span>${MK.dot}stored point</span><span>${MK.plus}group centre (number = its bucket)</span><span>${MK.ring}result</span><span>${MK.miss}close point it missed</span>`,
+      server: `<span>${MK.dot}stored point</span><span>${MK.plus}group centre (number = its bucket)</span><span>no query, no results</span>`,
       client: `<span>${MK.q}your query</span><span>nothing else</span>`,
     };
+    // each step: a title, a plain sentence or two, then the real terms
     const CAPTIONS = [
-      () => '<b>Score lists.</b> The client encrypts its query and sends it. The server measures the distance to every centroid without decrypting, then splits each distance into two random shares, one per side. A share alone is noise.',
-      () => `<b>Pick lists.</b> Both sides feed their shares into a garbled circuit that finds the ${bucketCount()} nearest lists. Only the client learns which ones won, under labels reshuffled for this query.`,
-      () => `<b>Fetch lists.</b> The client sends one PIR query to each of the ${bucketCount()} buckets, padding where it has nothing to ask. Every answer reads the whole bucket, so the server can't tell which list came back. Neighbouring lists sit in different buckets; when two winners share one anyway, only the nearer is fetched (hatched cells).`,
-      () => `<b>Rank vectors.</b> The fetched lists arrive split into shares. A second circuit works out every distance and picks the ${S.k} nearest exactly. The client gets their ids and nothing else.`,
+      () => ({ t: 'Score groups',
+        p: 'Your query is locked before it leaves your device. The server still works out how close it is to the centre of every group, without unlocking it, and splits each answer into two random-looking pieces: one for you, one for the server.',
+        h: 'the query is BFV-encrypted (Microsoft SEAL); distances to every IVF centroid are computed homomorphically and turned into additive secret shares.' }),
+      () => ({ t: 'Pick groups',
+        p: `Together, you and the server find the ${bucketCount()} closest groups without either one seeing a distance. Only you learn which groups won.`,
+        h: 'secure top-k in a garbled circuit (EMP-toolkit); winners are revealed to the client only, under list labels reshuffled for each query.' }),
+      () => ({ t: 'Download',
+        p: `You download the winning groups without the server learning which ones you took: you send one request to each of the ${bucketCount()} buckets, with a dummy request wherever you need nothing. If two winners share a bucket, only the closer comes back (striped).`,
+        h: 'batch PIR, one query per bucket; a colouring layout over the lists\' nearest-neighbour graph keeps neighbouring lists in different buckets.' }),
+      () => ({ t: 'Rank results',
+        p: `Inside the downloaded groups, you and the server jointly find the ${S.k} points closest to your query. You get their ids and nothing else.`,
+        h: 'inner products under HE, then an exact top-k in MPC over the shares; ids from padding are dropped.' }),
     ];
     const KNOWS = {
       plain: () => 'Everything, so you can check the answer. Nobody in a real search has this view.',
-      server: () => `Its own vectors and index, that a search ran, and its settings (nprobe ${bucketCount()}, k ${S.k}). Drag the query: nothing on this map moves.`,
-      client: () => 'Its query, the labels of the lists it picked and the ids it got back. Not one stored vector, centroid or distance.',
+      server: () => `Its own points and groups, that a search happened, and the settings (${bucketCount()} groups to search, ${S.k} results). Drag the query: nothing on this map moves.`,
+      client: () => 'Your query, which groups won (under shuffled labels) and the ids you got back. Not one stored point, group centre or distance.',
     };
 
     function renderBuckets() {
@@ -1666,7 +1723,8 @@ if (!window.__NO_GPU) {
           if (v !== 'server' && st >= 3) cls += R.placed[b] === l ? ' on' : R.dropped.includes(l) ? ' drop' : '';
           return `<i class="${cls}"${v === 'plain' ? ` style="--c:${HUES[b % HUES.length]}"` : ''}></i>`;
         }).join('');
-        const tag = st < 3 ? '' : v === 'client' && R.placed[b] < 0 ? ' · padding query' : ' · 1 query';
+        // the server can't tell a dummy request from a real one
+        const tag = st < 3 ? '' : v !== 'server' && R.placed[b] < 0 ? ' · dummy request' : ' · 1 request';
         html += `<div class="bk"><span>bucket ${b + 1}${tag}</span><div>${chips}</div></div>`;
       }
       $('pg-buckets').innerHTML = html;
@@ -1674,7 +1732,8 @@ if (!window.__NO_GPU) {
 
     function renderText() {
       const v = S.view;
-      $('pg-recall').textContent = `${R.hit}/${R.exact.length}`;
+      $('pg-recall').textContent = `${R.hit} of ${R.exact.length}`;
+      $('pg-recall-label').textContent = `correct. Of the ${R.exact.length} points truly closest to your query, this many came back. Misses are close points in groups that weren't downloaded.`;
       $('pg-s-scored').textContent = `${C.length} of ${C.length}`;
       // the server can't tell real lists from padding, so it can't count these
       $('pg-s-fetched').textContent = v === 'server' ? '····' : `${R.fetched.size} of ${bucketCount()}`;
@@ -1684,7 +1743,8 @@ if (!window.__NO_GPU) {
         ? '<li aria-label="hidden">····</li>'
         : `<li${v === 'plain' && !R.exact.includes(i) ? ' class="miss"' : ''}>#${String(i).padStart(4, '0')}</li>`).join('');
       $('pg-legend').innerHTML = LEGEND[v];
-      $('pg-caption').innerHTML = CAPTIONS[S.stage - 1]();
+      const c = CAPTIONS[S.stage - 1]();
+      $('pg-caption').innerHTML = `<b>${c.t}.</b> ${c.p}<span class="hood">under the hood: ${c.h}</span>`;
       $('pg-knows').textContent = KNOWS[v]();
     }
 
@@ -1695,8 +1755,20 @@ if (!window.__NO_GPU) {
       requestAnimationFrame(() => { queued = false; if (!R) return; draw(); renderBuckets(); renderText(); });
     }
     const announce = () => {
-      $('pg-live').textContent = `${R.hit} of ${R.exact.length} returned ids match an exact search. ${R.fetched.size} of ${bucketCount()} lists fetched.`;
+      $('pg-live').textContent = `${R.hit} of ${R.exact.length} correct. ${R.fetched.size} of ${bucketCount()} groups downloaded.`;
     };
+    // every way of changing step (pills, back, next) goes through here
+    function setStage(n) {
+      S.stage = Math.max(1, Math.min(4, n));
+      document.querySelectorAll('.playground .seg[data-key="stage"] button')
+        .forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.v === S.stage)));
+      $('pg-stepno').textContent = `step ${S.stage} of 4`;
+      $('pg-prev').disabled = S.stage === 1;
+      $('pg-next').disabled = S.stage === 4;
+      schedule();
+      const c = CAPTIONS[S.stage - 1]();
+      $('pg-live').textContent = `Step ${S.stage} of 4. ${c.t}. ${c.p}`;
+    }
 
     // level 3: new data, 2: new index, 1: new buckets, 0: just search again
     function update(level) {
@@ -1727,15 +1799,18 @@ if (!window.__NO_GPU) {
       group.addEventListener('click', (e) => {
         const btn = e.target.closest('button');
         if (!btn) return;
-        group.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
         const key = group.dataset.key;
-        S[key] = key === 'stage' ? +btn.dataset.v : btn.dataset.v;
+        if (key === 'stage') return setStage(+btn.dataset.v);
+        group.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        S[key] = btn.dataset.v;
         if (key === 'dataset') update(3); else schedule();
       });
     });
+    $('pg-prev').addEventListener('click', () => setStage(S.stage - 1));
+    $('pg-next').addEventListener('click', () => setStage(S.stage + 1));
     $('pg-regen').addEventListener('click', () => { S.seed = (S.seed * 48271) % 2147483647; update(3); announce(); });
 
-    const moveTo = (x, y) => { S.q = [clamp(x), clamp(y)]; runSearch(); schedule(); };
+    const moveTo = (x, y) => { S.q = [clamp(x), clamp(y)]; S.moved = true; runSearch(); schedule(); };
     const fromEvent = (e) => {
       const r = canvas.getBoundingClientRect(), u = (v) => (v / r.width) * 2 * SPAN - SPAN;
       moveTo(u(e.clientX - r.left), u(e.clientY - r.top));
