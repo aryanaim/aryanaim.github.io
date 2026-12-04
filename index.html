@@ -1762,7 +1762,14 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
       const chars = splitHeadline(h1);
       // the masking box is what slides today; hand that job to the glyphs
       gsap.set('.word-line > span', { y: '0%' });
-      gsap.set(chars, { yPercent: 110, rotateX: -88, opacity: 0, transformPerspective: 520 });
+      // Chromium on a phone flickers individual glyphs as they pass through the
+      // near-edge-on 3D flip (layer culling), so there the same tip-up is drawn
+      // flat: scaleY 0.04 is what rotateX(-88deg) projects to. Everything else
+      // (desktop, Firefox) keeps the 3D flip.
+      const flat = !!navigator.userAgentData && matchMedia('(hover: none)').matches;
+      const tip = flat ? { scaleY: 0.04 } : { rotateX: -88, transformPerspective: 520 };
+      const tipDone = flat ? { scaleY: 1 } : { rotateX: 0 };
+      gsap.set(chars, Object.assign({ yPercent: 110, opacity: 0 }, tip));
       // The intro tightens the tracking from 0.05em. On a phone that looser
       // start re-wrapped "a security researcher" onto two rows, so the
       // centred headline sat 19px high and dropped when the line unwrapped
@@ -1792,7 +1799,7 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
       tl.to(chars, { yPercent: 0, opacity: 1, duration: 0.85, stagger: wave }, 0.05)
         // the flip settles on the same expo-out as the rise: no overshoot past
         // upright, so the letters land without a bounce
-        .to(chars, { rotateX: 0, duration: 1.05, stagger: wave }, 0.05)
+        .to(chars, Object.assign({ duration: 1.05, stagger: wave }, tipDone), 0.05)
         .to('.reveal', { opacity: 1, y: 0, duration: 1.0, stagger: 0.06, ease: 'power3.out' }, 0.55);
       if (tracks) tl.to(lines, { letterSpacing: '-0.035em', duration: 1.1, stagger: 0.09, ease: 'power2.out' }, 0.15);
     } else {
