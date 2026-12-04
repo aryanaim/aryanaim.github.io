@@ -239,8 +239,8 @@ if (!window.__NO_GPU) {
      the "cv" / "scholar" labels split with their arrow dropping underneath.
      Tighten the row and keep each label whole. */
   @media (max-width: 480px) {
-    nav { padding: 14px 16px; }
-    nav ul { gap: 12px; font-size: 11px; }
+    nav { padding: 14px 16px; flex-wrap: wrap; row-gap: 4px; }
+    nav ul { flex: 1 1 100%; gap: 8px; font-size: 11px; justify-content: space-between; flex-wrap: nowrap; }
     nav .logo { font-size: 12px; }
     nav .logo, nav ul li a { white-space: nowrap; }
     main { padding: 28px 16px; }
