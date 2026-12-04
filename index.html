@@ -23,7 +23,6 @@ window.__NO_GPU = (function () {
 if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
 </script>
 <style>
-  html.no-gpu { scroll-behavior: auto; }
   html.no-gpu .reveal, html.no-gpu .pop-in { opacity: 1; transform: none; }
   html.no-gpu *, html.no-gpu *::before, html.no-gpu *::after {
     animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
@@ -96,9 +95,7 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     // Fetch it at load instead, so it's already in the HTTP cache: same URL
     // and request mode as the bundle's own fetch. fetch, not rel=prefetch,
     // because Safari ignores prefetch.
-    // desktop doesn't wait for `load` (fonts, images): the map starts with the
-    // document. Phones keep waiting so the download doesn't compete with the intro.
-    addEventListener(matchMedia('(hover: none)').matches ? 'load' : 'DOMContentLoaded', () => {
+    addEventListener('load', () => {
       fetch('https://ruucm.github.io/shadergradient/ui@0.0.0/assets/hdr/city.hdr', { priority: 'low' })
         .then((r) => r.arrayBuffer()).catch(() => {});
     });
@@ -219,16 +216,22 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   // right inside it, freezing the letters mid-rise. The 4s cap means an intro
   // that never reports back still gets its background.
   const heroLanded = () => new Promise((done) => {
+    // land() strips every glyph's transform, and the headline needs a main-thread
+    // repaint to resolve that. Starting the shader's 300-400ms tasks the same
+    // instant left it blank for a few frames on a phone, so give it a beat.
+    const later = () => setTimeout(done, 700);
     if (document.body.dataset.heroSettled === '1') return done();
-    document.body.addEventListener('hero:settled', done, { once: true });
+    document.body.addEventListener('hero:settled', later, { once: true });
     setTimeout(done, 4000);
   });
-  if (!window.__NO_GPU) window.addEventListener(matchMedia('(hover: none)').matches ? 'load' : 'DOMContentLoaded', () => {
+  if (!window.__NO_GPU) window.addEventListener('load', () => {
     // one frame on, so pagereveal has fired even when load beat first paint
     requestAnimationFrame(() => Promise.resolve(pageTransition).catch(() => {}).then(heroLanded).then(() => {
-      // no idle-callback wait: the headline has already landed, and idle could
-      // add up to 800ms
-      loadShaderBackground();
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(loadShaderBackground, { timeout: 800 });
+      } else {
+        setTimeout(loadShaderBackground, 200);
+      }
     }));
   });
 </script>
@@ -438,8 +441,8 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   }
   /* the VIEW state owns box-shadow/border-color itself; suppress the breath
      animation so they don't fight. */
-  .cursor.view { animation: none; }
   .cursor.view {
+    animation: none;
     width: 80px; height: 80px;
     background: rgba(255,255,255,0.04);
     border-color: rgba(255,255,255,0.65);
@@ -467,16 +470,14 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   }
 
   @media (hover: none) {
-    body, a, button, input { cursor: auto; }
     .cursor { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     .cursor.hover { animation: none; }
   }
 
-  main, nav { position: relative; z-index: 2; }
+  main { position: relative; z-index: 2; }
 
-  html.lenis { scroll-behavior: auto; }
   html.lenis body { overscroll-behavior: none; }
 
   /* ─── NAV ─── */
@@ -681,6 +682,14 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
      upright rather than spinning in place. */
   .word-line .w { display: inline-block; white-space: nowrap; }
   .word-line .ch { display: inline-block; transform-origin: 50% 100%; }
+  /* Phone only (the WebGL pass is skipped there, so this is pure DOM). Each
+     glyph is a 3D-transformed box; without a layer promoted up front the
+     browser rasterizes them late and drops whole lines for a frame or two
+     mid-intro, and again when land() strips the transforms. Same animation,
+     just keeps the layers alive through it. */
+  @media (hover: none) {
+    .hero-statement .word-line .ch { will-change: transform, opacity; backface-visibility: hidden; }
+  }
 
   .hero-foot {
     margin-top: 24px;
@@ -718,9 +727,6 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     font-family: var(--font-replica-regular); font-size: 11px; font-weight: 400;
     color: var(--ink-soft);
     text-transform: uppercase; letter-spacing: -0.014em;
-  }
-  .section-label::before {
-    content: none;
   }
 
   /* ─── two-column rail: number left, content right ─── */
@@ -889,12 +895,11 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     .index-list li:hover::after { opacity: 1; }
     .index-list li:hover .ix { color: var(--ink); transform: translateX(12px); }
     .index-list li:hover .ix-title { transform: translateX(10px); }
-    .index-list li:hover .ix-title .it { color: var(--ink); }
-    .index-list li:hover .ix-tags { color: var(--ink); transform: translateX(4px); }
-    .index-list li:hover .ix-year { color: var(--ink); transform: translateX(-4px); }
+    .index-list li:hover .ix-tags { transform: translateX(4px); }
+    .index-list li:hover .ix-year { transform: translateX(-4px); }
     .index-list li:hover .ix-venue::after { color: var(--ink); }
     .index-list li:hover .ix-date { color: var(--ink); }
-    .index-list li:hover .ix-arrow { transform: translateX(8px); color: var(--ink); }
+    .index-list li:hover .ix-arrow { transform: translateX(8px); }
   }
 
 
@@ -969,12 +974,11 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     line-height: 1;
     letter-spacing: -0.04em;
   }
-  .contact h2 .it { font-style: italic; color: var(--ink-soft); }
+  .contact h2 .it { font-style: italic; color: var(--ink-soft); position: relative; }
   .contact h2 a { color: var(--ink); }
   /* "hi": once the headline is in view (.is-on, set by the script at the end)
      a cat sticker slaps down beside it, then an arrow draws in pointing at
      the word. Sized in em, so it keeps clear of "you" at every font size. */
-  .contact h2 .it { position: relative; }
   .contact h2 .hi-cat, .contact h2 .hi-arrow { position: absolute; pointer-events: none; }
   .contact h2 .hi-cat {
     left: calc(100% + 1em); bottom: 0.05em;
@@ -1077,7 +1081,6 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   html.returning .reveal { opacity: 1; transform: none; }
   html.returning .word-line > span { transform: none; }
 
-  /* scroll-behavior is handled by Lenis */
   /* Going back to this page with a reload, Chrome restores the saved offset and
      then re-aligns to a scroll anchor once it's laid out. Mid-startup that
      re-align put the page at the very bottom for a frame (ScrollTrigger's first
@@ -1087,9 +1090,6 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
 
   /* ─── View Transitions API ─── */
   ::view-transition {
-    background: #000;
-  }
-  ::view-transition-group(root) {
     background: #000;
   }
   ::view-transition-image-pair(root) {
@@ -1126,7 +1126,6 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   @keyframes vt-back-in { from { opacity: 0; transform: scale(0.96); } }
 
   @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
     .reveal { opacity: 1; transform: none; }
     .pop-in { opacity: 1; transform: none; }
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
@@ -1160,8 +1159,6 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     .with-rail { grid-template-columns: 1fr; gap: 32px; }
     .hero-foot { flex-direction: column; gap: 14px; align-items: center; }
     .contact-grid { grid-template-columns: 1fr 1fr; gap: 28px; }
-    body { cursor: auto; }
-    .cursor { display: none; }
     /* Three columns do not fit here. The tags used to be dropped outright,
        and the venue/date overflowed its narrow cell to the left and painted
        itself across the title. Both now take their own row under it. */
@@ -1484,7 +1481,6 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   </div>
 </section>
 
-<!-- FOOTER MARQUEE -->
 </main>
 
 <div class="end-credit">© 2026 aryan mondal</div>
@@ -1532,10 +1528,7 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   (function setupCursor() {
     cursor = document.getElementById('cursor');
     if (!cursor) return;
-    if (window.__NO_GPU || window.matchMedia('(hover: none)').matches) {
-      cursor.style.display = 'none';
-      return;
-    }
+    if (window.__NO_GPU || window.matchMedia('(hover: none)').matches) return;
     let cx = window.innerWidth / 2, cy = window.innerHeight / 2;
     let tx = cx, ty = cy;
     cursor.style.transform = `translate(${cx}px, ${cy}px) translate(-50%, -50%)`;
@@ -1598,14 +1591,10 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
         duration: 0.85,
         // expo-out curve — fast head, very gentle tail (silkier deceleration)
         easing: (t) => (t === 1 ? 1 : 1 - Math.pow(2, -12 * t)),
-        lerp: 0.10,
-        smoothWheel: true,
         // native touch scrolling: syncing it ran every touch scroll through the
         // main thread, so any hitch there showed up as stutter
         syncTouch: false,
-        wheelMultiplier: 0.85,
-        gestureOrientation: 'vertical',
-        autoResize: true
+        wheelMultiplier: 0.85
       });
       // smooth anchor navigation — nav links, logo and the hero's "selected
       // work" hint glide via Lenis. Each is a real href, so they still jump
@@ -1613,7 +1602,6 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
       document.querySelectorAll('nav a[href^="#"], a.scroll-hint[href^="#"]').forEach((a) => {
         a.addEventListener('click', (e) => {
           const href = a.getAttribute('href');
-          if (!href) return;
           if (href === '#') {
             e.preventDefault();
             lenis.scrollTo(0, { duration: 1.6 });
@@ -1625,10 +1613,6 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
             lenis.scrollTo(target, { offset: -20, duration: 1.5 });
           }
         });
-      });
-      // dummy preview-only links shouldn't fling the page to the top
-      document.querySelectorAll('.index-list a[href="#"]').forEach((a) => {
-        a.addEventListener('click', (e) => e.preventDefault());
       });
       window.lenis = lenis;
 
