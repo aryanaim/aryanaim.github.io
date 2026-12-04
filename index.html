@@ -681,6 +681,14 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
      upright rather than spinning in place. */
   .word-line .w { display: inline-block; white-space: nowrap; }
   .word-line .ch { display: inline-block; transform-origin: 50% 100%; }
+  /* Phone only (the WebGL pass is skipped there, so this is pure DOM). Each
+     glyph is a 3D-transformed box; without a layer promoted up front the
+     browser rasterizes them late and drops whole lines for a frame or two
+     mid-intro, and again when land() strips the transforms. Same animation,
+     just keeps the layers alive through it. */
+  @media (hover: none) {
+    .hero-statement .word-line .ch { will-change: transform, opacity; backface-visibility: hidden; }
+  }
 
   .hero-foot {
     margin-top: 24px;
