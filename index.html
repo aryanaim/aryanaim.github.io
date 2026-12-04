@@ -96,7 +96,9 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     // Fetch it at load instead, so it's already in the HTTP cache: same URL
     // and request mode as the bundle's own fetch. fetch, not rel=prefetch,
     // because Safari ignores prefetch.
-    addEventListener('load', () => {
+    // desktop doesn't wait for `load` (fonts, images): the map starts with the
+    // document. Phones keep waiting so the download doesn't compete with the intro.
+    addEventListener(matchMedia('(hover: none)').matches ? 'load' : 'DOMContentLoaded', () => {
       fetch('https://ruucm.github.io/shadergradient/ui@0.0.0/assets/hdr/city.hdr', { priority: 'low' })
         .then((r) => r.arrayBuffer()).catch(() => {});
     });
@@ -217,22 +219,16 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   // right inside it, freezing the letters mid-rise. The 4s cap means an intro
   // that never reports back still gets its background.
   const heroLanded = () => new Promise((done) => {
-    // land() strips every glyph's transform, and the headline needs a main-thread
-    // repaint to resolve that. Starting the shader's 300-400ms tasks the same
-    // instant left it blank for a few frames on a phone, so give it a beat.
-    const later = () => setTimeout(done, 700);
     if (document.body.dataset.heroSettled === '1') return done();
-    document.body.addEventListener('hero:settled', later, { once: true });
+    document.body.addEventListener('hero:settled', done, { once: true });
     setTimeout(done, 4000);
   });
-  if (!window.__NO_GPU) window.addEventListener('load', () => {
+  if (!window.__NO_GPU) window.addEventListener(matchMedia('(hover: none)').matches ? 'load' : 'DOMContentLoaded', () => {
     // one frame on, so pagereveal has fired even when load beat first paint
     requestAnimationFrame(() => Promise.resolve(pageTransition).catch(() => {}).then(heroLanded).then(() => {
-      if ('requestIdleCallback' in window) {
-        requestIdleCallback(loadShaderBackground, { timeout: 800 });
-      } else {
-        setTimeout(loadShaderBackground, 200);
-      }
+      // no idle-callback wait: the headline has already landed, and idle could
+      // add up to 800ms
+      loadShaderBackground();
     }));
   });
 </script>
@@ -685,14 +681,6 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
      upright rather than spinning in place. */
   .word-line .w { display: inline-block; white-space: nowrap; }
   .word-line .ch { display: inline-block; transform-origin: 50% 100%; }
-  /* Phone only (the WebGL pass is skipped there, so this is pure DOM). Each
-     glyph is a 3D-transformed box; without a layer promoted up front the
-     browser rasterizes them late and drops whole lines for a frame or two
-     mid-intro, and again when land() strips the transforms. Same animation,
-     just keeps the layers alive through it. */
-  @media (hover: none) {
-    .hero-statement .word-line .ch { will-change: transform, opacity; backface-visibility: hidden; }
-  }
 
   .hero-foot {
     margin-top: 24px;
