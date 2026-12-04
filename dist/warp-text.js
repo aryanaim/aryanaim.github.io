@@ -131,9 +131,8 @@ void main() {
 }
 `;
 
-  /* upstream's defaults; each is overridable per element with a data-attribute
-     (data-warp-strength, data-warp-pointer-strength, ...) */
-  const DEFAULTS = {
+  /* tuned against upstream's defaults, noted per line */
+  const config = {
     warpStrength: 0.28, //     upstream 0.08 -- 2px of drift on this headline, near invisible
     warpScale: 1.15, //        upstream 1.7  -- fewer, broader cells: liquid, not frosted
     // Upstream's 0.55 leaves the flow all but frozen here. The shader drifts the
@@ -164,22 +163,6 @@ void main() {
     pointerFollow: 6.0, // how hard the lens chases the cursor -- lower trails more
     lensRise: 5.0, //     ripple blooms in under the cursor...
     lensFall: 2.6 //      ...and lets go more slowly than it arrived
-  };
-
-  const readConfig = (el) => {
-    const num = (key, fallback) => {
-      const value = parseFloat(el.dataset[key]);
-      return Number.isFinite(value) ? value : fallback;
-    };
-    return {
-      warpStrength: num('warpStrength', DEFAULTS.warpStrength),
-      warpScale: num('warpScale', DEFAULTS.warpScale),
-      speed: num('warpSpeed', DEFAULTS.speed),
-      pointerInfluence: num('warpPointerInfluence', DEFAULTS.pointerInfluence),
-      pointerStrength: num('warpPointerStrength', DEFAULTS.pointerStrength),
-      refraction: num('warpRefraction', DEFAULTS.refraction),
-      ripple: el.dataset.warpRipple === undefined ? DEFAULTS.ripple : el.dataset.warpRipple !== 'false'
-    };
   };
 
   const renderDpr = () => Math.min(window.devicePixelRatio || 1, 2);
@@ -338,7 +321,7 @@ void main() {
   const OFF_CANVAS = 10000;
   const EMPTY = [];
 
-  const drawGlyphs = (ctx, glyphs, quick) => {
+  const drawGlyphs = (ctx, glyphs) => {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     // glyphs arrive in DOM order, so runs sharing a clip are already adjacent
@@ -360,7 +343,7 @@ void main() {
         }
       }
       ctx.font = glyph.style.font;
-      const shadows = quick ? EMPTY : glyph.style.shadows;
+      const shadows = glyph.style.shadows; // already EMPTY on a quick trace
       // CSS paints the first shadow over the later ones
       for (let i = shadows.length - 1; i >= 0; i--) {
         const shadow = shadows[i];
@@ -457,8 +440,6 @@ void main() {
   /* ── instance ── */
 
   const mount = (host, startLive) => {
-    const config = readConfig(host);
-
     const canvas = document.createElement('canvas');
     canvas.setAttribute('aria-hidden', 'true');
     host.appendChild(canvas);
@@ -579,7 +560,7 @@ void main() {
       // only worth re-measuring the fonts on a full trace; during the live
       // window they have long since loaded and the sizes have not moved
       if (!quick) metricsCache.clear();
-      drawGlyphs(textCtx, collectGlyphs(host, rect, textCtx, quick), quick);
+      drawGlyphs(textCtx, collectGlyphs(host, rect, textCtx, quick));
 
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
@@ -603,7 +584,8 @@ void main() {
       // The cursor may already be sitting on the headline by the time the first
       // trace lands, and no pointerenter fires for a cursor that was already
       // there -- so ask the element directly.
-      if (host.matches(':hover')) {
+      // (touch leaves :hover stuck after a tap, which would swap in the canvas)
+      if (host.matches(':hover') && !matchMedia('(hover: none)').matches) {
         pointer.activeTarget = 1;
         boxDirty = true;
         showCanvas(true);
@@ -735,10 +717,6 @@ void main() {
       rafId = 0;
     };
 
-    // fade the glass in over the crisp text, then drop the crisp text once it
-    // is fully hidden behind it -- crossfading both at once would dip in
-    // brightness half way, since two half-opaque copies over a black page do
-    // not add back up to one opaque copy.
     /* The WebGL copy is on screen only while something is hovering the
        headline. At rest the real DOM text shows: pixel for pixel, no
        resampling, nothing composited over it. That leaves the swap to happen

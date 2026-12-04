@@ -23,7 +23,6 @@ window.__NO_GPU = (function () {
 if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
 </script>
 <style>
-  html.no-gpu { scroll-behavior: auto; }
   html.no-gpu *, html.no-gpu *::before, html.no-gpu *::after {
     animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -234,7 +233,6 @@ if (!window.__NO_GPU) {
     animation: cursorBreath 2.4s cubic-bezier(.4,0,.6,1) infinite;
   }
   @media (hover: none) {
-    body, a, button, input { cursor: auto; }
     .cursor { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -309,9 +307,6 @@ if (!window.__NO_GPU) {
 
   /* --- View Transitions API --- */
   ::view-transition {
-    background: #000;
-  }
-  ::view-transition-group(root) {
     background: #000;
   }
   ::view-transition-image-pair(root) {
@@ -430,7 +425,7 @@ if (!window.__NO_GPU) {
   (function setupCursor() {
     const cursor = document.getElementById('cursor');
     if (!cursor) return;
-    if (window.__NO_GPU || window.matchMedia('(hover: none)').matches) { cursor.style.display = 'none'; return; }
+    if (window.__NO_GPU || window.matchMedia('(hover: none)').matches) return;
     let cx = window.innerWidth / 2, cy = window.innerHeight / 2;
     let tx = cx, ty = cy;
     cursor.style.transform = `translate(${cx}px, ${cy}px) translate(-50%, -50%)`;
@@ -452,11 +447,7 @@ if (!window.__NO_GPU) {
       } else settled = false;
       cursor.style.transform = `translate3d(${cx}px, ${cy}px, 0) translate(-50%, -50%)`;
     }
-    if (window.gsap) {
-      gsap.ticker.add(updateCursor);
-    } else {
-      (function raf() { updateCursor(); requestAnimationFrame(raf); })();
-    }
+    (function raf() { updateCursor(); requestAnimationFrame(raf); })();
     document.querySelectorAll('a, button').forEach(el => {
       el.addEventListener('mouseenter', () => cursor.classList.add('hover'));
       el.addEventListener('mouseleave', () => cursor.classList.remove('hover'));
@@ -470,7 +461,6 @@ if (!window.__NO_GPU) {
      elsewhere) the link's own href is followed instead. */
   (function backLinks() {
     const links = document.querySelectorAll('a[data-back]');
-    if (!links.length) return;
     const otherPage = (url) => {
       try {
         const u = new URL(url);

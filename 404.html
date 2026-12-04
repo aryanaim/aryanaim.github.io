@@ -23,13 +23,11 @@ window.__NO_GPU = (function () {
 if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
 </script>
 <style>
-  html.no-gpu { scroll-behavior: auto; }
   html.no-gpu *, html.no-gpu *::before, html.no-gpu *::after {
     animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     text-shadow: none !important; box-shadow: none !important; /* no glows */
   }
-  html.no-gpu .cursor { display: none !important; }
   html.no-gpu::view-transition-old(root), html.no-gpu::view-transition-new(root) { animation: none; }
 </style>
 <script>
@@ -250,9 +248,6 @@ if (!window.__NO_GPU) {
   ::view-transition {
     background: #000;
   }
-  ::view-transition-group(root) {
-    background: #000;
-  }
   ::view-transition-image-pair(root) {
     background: #000;
     isolation: isolate;
@@ -371,7 +366,6 @@ if (!window.__NO_GPU) {
      elsewhere) the link's own href is followed instead. */
   (function backLinks() {
     const links = document.querySelectorAll('a[data-back]');
-    if (!links.length) return;
     const otherPage = (url) => {
       try {
         const u = new URL(url);
