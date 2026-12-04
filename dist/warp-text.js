@@ -603,7 +603,8 @@ void main() {
       // The cursor may already be sitting on the headline by the time the first
       // trace lands, and no pointerenter fires for a cursor that was already
       // there -- so ask the element directly.
-      if (host.matches(':hover')) {
+      // (touch leaves :hover stuck after a tap, which would swap in the canvas)
+      if (host.matches(':hover') && !matchMedia('(hover: none)').matches) {
         pointer.activeTarget = 1;
         boxDirty = true;
         showCanvas(true);

@@ -1295,6 +1295,7 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     <li><a href="#about">about</a></li>
     <li><a href="#contact">contact</a></li>
     <li><a href="resume.pdf" target="_blank" rel="noopener">resume ↗</a></li>
+    <li><a href="cv.pdf" target="_blank" rel="noopener">cv ↗</a></li>
   </ul>
 </nav>
 
@@ -1501,7 +1502,8 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
 <script>
   // subtle parallax on hero statement
   const heroStatement = document.querySelector('.hero-statement');
-  if (heroStatement && !window.__NO_GPU) {
+  // (hover: none) = touch: a tap fires an emulated mousemove that would nudge the headline
+  if (heroStatement && !window.__NO_GPU && !matchMedia('(hover: none)').matches) {
     // mousemove fires several times per displayed frame, and every write here
     // restarts the 0.15s transform transition on a ~50-node subtree. Coalesce
     // to one write per frame; amplitude and easing are unchanged.
