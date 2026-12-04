@@ -1175,10 +1175,12 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
 
   /* Small mobile (480px and down) */
   @media (max-width: 480px) {
-    nav { padding: 14px 16px; }
-    nav ul { gap: 14px; font-size: 11px; }
+    /* six links no longer fit beside the logo: logo on its own row, links
+       spread across the full width beneath it instead of wrapping raggedly */
+    nav { padding: 14px 16px; flex-wrap: wrap; row-gap: 4px; }
+    nav ul { flex: 1 1 100%; gap: 8px; font-size: 11px; justify-content: space-between; flex-wrap: nowrap; }
     nav .logo { font-size: 13px; }
-    .hero { padding: 24px 16px 36px; min-height: calc(100vh - 60px); min-height: calc(100svh - 60px); }
+    .hero { padding: 24px 16px 36px; min-height: calc(100vh - 100px); min-height: calc(100svh - 100px); }
     .projects, .about, .contact, .manifesto { padding-left: 16px; padding-right: 16px; }
     .manifesto { padding-top: 80px; padding-bottom: 80px; }
     .hero-foot { font-size: 10px; }
