@@ -217,8 +217,12 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   // right inside it, freezing the letters mid-rise. The 4s cap means an intro
   // that never reports back still gets its background.
   const heroLanded = () => new Promise((done) => {
+    // land() strips every glyph's transform, and the headline needs a main-thread
+    // repaint to resolve that. Starting the shader's 300-400ms tasks the same
+    // instant left it blank for a few frames on a phone, so give it a beat.
+    const later = () => setTimeout(done, 700);
     if (document.body.dataset.heroSettled === '1') return done();
-    document.body.addEventListener('hero:settled', done, { once: true });
+    document.body.addEventListener('hero:settled', later, { once: true });
     setTimeout(done, 4000);
   });
   if (!window.__NO_GPU) window.addEventListener('load', () => {
