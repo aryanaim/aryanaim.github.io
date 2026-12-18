@@ -109,7 +109,7 @@ if (!window.__NO_GPU) {
 }
 </script>
 <title>Grabbit: video downloader</title>
-<meta name="description" content="Grabbit is a small Windows and macOS app for saving videos from the web, built on yt-dlp and FFmpeg. For pages yt-dlp can't read, it picks up the stream from a real browser window." />
+<meta name="description" content="Grabbit is a small Windows and macOS app for saving videos from the web, built on yt-dlp and FFmpeg. It can also trace where a video file has been, from the traces platforms and phones leave inside it." />
 <meta name="theme-color" content="#000000" />
 <link rel="icon" href="/favicon.ico" type="image/x-icon" />
 
@@ -120,7 +120,7 @@ if (!window.__NO_GPU) {
 
 <!-- Open Graph / social previews -->
 <meta property="og:title" content="Grabbit: video downloader" />
-<meta property="og:description" content="A small Windows and macOS app for saving videos from the web, built on yt-dlp and FFmpeg." />
+<meta property="og:description" content="A small Windows and macOS app for saving videos from the web, and for tracing where a video has been." />
 <meta property="og:type" content="article" />
 <meta property="og:url" content="https://aryanaim.me/grabbit.html" />
 <meta property="og:image" content="https://aryanaim.me/og-image.png" />
@@ -780,7 +780,7 @@ if (!window.__NO_GPU) {
   "@context": "https://schema.org",
   "@type": "SoftwareSourceCode",
   "name": "Grabbit",
-  "description": "A small Windows and macOS app for saving videos from the web, built on yt-dlp and FFmpeg.",
+  "description": "A small Windows and macOS app for saving videos from the web, and for tracing where a video has been.",
   "programmingLanguage": "Python",
   "codeRepository": "https://github.com/aryanaim/grabbit",
   "license": "https://opensource.org/licenses/MIT",
@@ -815,7 +815,7 @@ if (!window.__NO_GPU) {
   <section class="paper-hero" id="top">
     <h1>Grabbit</h1>
     <p class="paper-subtitle">
-      A small desktop app for saving videos from the web. Paste a link, get an mp4.
+      A small desktop app for saving videos from the web. Paste a link, get an mp4. Pick a file, see where it's been.
     </p>
     <div class="paper-meta-strip">
       <span><em>2026</em> · Python · yt-dlp</span>
@@ -839,6 +839,9 @@ if (!window.__NO_GPU) {
         </p>
         <p>
           For pages yt-dlp can't read, <b>Grab from browser</b> opens the page in a real browser window and picks up the video stream when you press play. There is nothing else to install: FFmpeg ships inside the app.
+        </p>
+        <p>
+          <b>Trace a video</b> works the other way round. Pick any video file, one you downloaded or one someone sent you, and it lists where that file has been, from the traces that platforms, apps and phones leave inside it. It works offline and changes nothing.
         </p>
         <p>
           The window is one web page shown by pywebview in the system's web view: WebView2 on Windows, WebKit on macOS. The Python side drives yt-dlp on a worker thread and pushes progress back to the page.
@@ -865,6 +868,27 @@ if (!window.__NO_GPU) {
             <p>yt-dlp picks the best video and audio from the manifest, and FFmpeg merges them into one mp4 named after the page. Audio only saves an m4a instead.</p>
           </li>
         </ol>
+      </div>
+
+      <div class="paper-section" id="trace">
+        <h2>trace a video</h2>
+        <ol class="steps">
+          <li>
+            <span class="k">01 / container tags</span>
+            <p>FFmpeg reads the file's tags without decoding anything. YouTube's and X's muxers name themselves in each stream, TikTok adds its video ID and its AI-generated content label, and phones add their model, with the time and GPS position when they saved them.</p>
+          </li>
+          <li>
+            <span class="k">02 / encoder strings</span>
+            <p>Encoders write their own name into the video data, such as x264's version or ByteDance's ByteVC1. Re-saving a file rewrites its tags but keeps these, so a downloaded copy still shows where it came from. It also says when a hardware encoder such as Intel Quick Sync made the video, and when Grabbit's own FFmpeg last wrote the file.</p>
+          </li>
+          <li>
+            <span class="k">03 / encoder settings</span>
+            <p>When all of that has been stripped, it compares the encoder's settings in the video headers (reference frames, B-frames, keyframe spacing and dozens more) with those of nearly 800 sample files from about 110 videos. It names a platform only when that platform's videos are clearly the closest, and it knows YouTube, TikTok, X, and Facebook or Instagram this way. Those two share one encoder, so it can't tell them apart.</p>
+          </li>
+        </ol>
+        <p>
+          With each sample video left out in turn, the settings named the right platform for 64–94% of its files, depending on the platform, and never the wrong one. 3 of 106 files from other sites and local encoders were wrongly matched to a platform. That's an early result, from 13–26 videos per platform and measured on the same samples its thresholds were tuned on, so expect less on videos it hasn't seen. The settings survive re-saving and metadata stripping but not re-encoding, so they name the last platform that encoded a video. A file with no trace isn't proof that it's original.
+        </p>
       </div>
 
       <div class="paper-section" id="details">
