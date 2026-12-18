@@ -26,6 +26,7 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   html.no-gpu *, html.no-gpu *::before, html.no-gpu *::after {
     animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important; animation-delay: 0s !important;
     text-shadow: none !important; box-shadow: none !important; /* no glows */
   }
   html.no-gpu::view-transition-old(root), html.no-gpu::view-transition-new(root) { animation: none; }
@@ -238,7 +239,7 @@ if (!window.__NO_GPU) {
      Tighten the row and keep each label whole. */
   @media (max-width: 480px) {
     nav { padding: 14px 16px; flex-wrap: wrap; row-gap: 4px; }
-    nav ul { flex: 1 1 100%; gap: 8px; font-size: 11px; justify-content: space-between; flex-wrap: nowrap; }
+    nav ul { flex: 1 1 100%; gap: 8px; font-size: 12px; justify-content: space-between; flex-wrap: nowrap; }
     nav .logo { font-size: 12px; }
     nav .logo, nav ul li a { white-space: nowrap; }
     main { padding: 28px 16px; }

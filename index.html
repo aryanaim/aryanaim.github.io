@@ -21,12 +21,15 @@ window.__NO_GPU = (function () {
   } catch (e) { return true; }
 })();
 if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
+// content below starts hidden only when GSAP will reveal it: without JS, with
+// no GPU, or under reduced motion it is simply shown
+if (!window.__NO_GPU && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) document.documentElement.classList.add('js-anim');
 </script>
 <style>
-  html.no-gpu .reveal, html.no-gpu .pop-in { opacity: 1; transform: none; }
   html.no-gpu *, html.no-gpu *::before, html.no-gpu *::after {
     animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important; animation-delay: 0s !important;
     text-shadow: none !important; box-shadow: none !important; /* no glows */
   }
   html.no-gpu .cursor { display: none !important; }
@@ -511,13 +514,14 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     letter-spacing: -0.014em;
     display: inline-flex; align-items: center; gap: 10px;
   }
-  /* Hover (or keyboard focus): the name rolls up and away letter by letter
+  /* Hover: the name rolls up and away letter by letter
      while "Yes, that's me !" rises in. The second line sits over the first,
      out of the layout, so the nav never shifts. Transitions, not keyframes,
      so a quick mouse-out reverses from wherever it is. Letters are split by
      splitHeadline() in the script at the end. */
   nav .logo .logo-roll { position: relative; display: inline-block; }
   nav .logo .logo-b { position: absolute; left: 0; top: 0; white-space: nowrap; }
+  nav .logo .logo-b:not(:has(.ch)) { visibility: hidden; }
   nav .logo .ch {
     display: inline-block;
     transition: transform 380ms cubic-bezier(.16,1,.3,1),
@@ -530,8 +534,6 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     nav .logo:hover .logo-a .ch { opacity: 0; transform: translateY(-0.6em); filter: blur(3px); }
     nav .logo:hover .logo-b .ch { opacity: 1; transform: none; filter: none; }
   }
-  nav .logo:focus-visible .logo-a .ch { opacity: 0; transform: translateY(-0.6em); filter: blur(3px); }
-  nav .logo:focus-visible .logo-b .ch { opacity: 1; transform: none; filter: none; }
   @media (prefers-reduced-motion: reduce) {
     /* a plain crossfade: no rolling, no blur */
     nav .logo .ch { transform: none !important; filter: none !important; transition-property: opacity; transition-delay: 0ms; }
@@ -628,7 +630,7 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   .hero-statement h1 {
     font-family: var(--font-replica-regular);
     font-weight: 400;
-    font-size: clamp(40px, 8.4vw, 148px);
+    font-size: clamp(min(40px, 10.4vw), 8.4vw, 148px); /* scales below 40px only where "a security researcher" would wrap */
     line-height: 0.96;
     letter-spacing: -0.035em;
     word-spacing: 0.08em;
@@ -675,7 +677,8 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   .warp-text.is-warped > :not(canvas) { opacity: 0; }
 
   .word-line { display: block; overflow: hidden; padding-bottom: 0.18em; }
-  .word-line > span { display: inline-block; transform: translateY(130%); }
+  .word-line > span { display: inline-block; }
+  html.js-anim .word-line > span { transform: translateY(130%); }
   /* Split boxes for the intro cascade (built by splitHeadline()). Words are
      their own inline-block so a line that wraps at the mobile clamp size still
      breaks between words -- bare inline-block glyphs would let it break
@@ -702,7 +705,7 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     text-transform: uppercase;
     letter-spacing: -0.014em;
   }
-  .hero-foot .scroll-hint { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); }
+  .hero-foot .scroll-hint { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); padding: 10px 17px; margin: -10px -17px; }
   .hero-foot .scroll-hint .arrow {
     display: inline-flex;
     width: 10px; height: 24px;
@@ -725,7 +728,7 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   /* ─── section label ─── */
   .section-label {
     display: inline-flex; align-items: center; gap: 12px;
-    font-family: var(--font-replica-regular); font-size: 11px; font-weight: 400;
+    font-family: var(--font-replica-regular); font-size: 12px; font-weight: 400;
     color: var(--ink-soft);
     text-transform: uppercase; letter-spacing: -0.014em;
   }
@@ -745,7 +748,7 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
 
   /* ─── MANIFESTO (editorial scroll) ─── */
   .manifesto {
-    padding: 180px 40px 180px;
+    padding: 96px 40px 96px;
     position: relative;
     overflow: hidden;
     /* fades in from fully transparent (matching the hero above) into the
@@ -764,6 +767,7 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
        have left the site's main body copy permanently at 4.7:1. */
     color: var(--ink);
     max-width: 1180px;
+    text-wrap: pretty;
   }
 
   /* ─── PROJECTS ─── */
@@ -778,7 +782,7 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   .projects-head h2 {
     font-family: var(--font-replica-regular);
     font-weight: 400;
-    font-size: clamp(40px, 6vw, 88px);
+    font-size: clamp(40px, 4.6vw, 64px);
     line-height: 0.96;
     letter-spacing: -0.03em;
     max-width: 820px;
@@ -792,6 +796,7 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     line-height: 1.55;
     color: var(--ink-soft);
     letter-spacing: -0.005em;
+    text-wrap: pretty;
   }
   .projects-lede .it { font-style: italic; color: var(--ink); }
 
@@ -837,15 +842,17 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     position: relative;
     z-index: 1;
   }
-  .index-list a:active {
+  #projects .index-list a { grid-template-columns: 60px 1.5fr 1fr 20px; }
+  .index-list .ix-year:empty { display: none; }
+  .index-list a[href]:active {
     transform: scale(0.985);
     transition: transform 140ms cubic-bezier(.16,1,.3,1);
   }
 
   .index-list .ix {
-    font-family: var(--font-replica-mono); font-size: 11px; font-weight: 400;
+    font-family: var(--font-replica-mono); font-size: 12px; font-weight: 400;
     color: var(--ink-soft);
-    letter-spacing: 0.12em;
+    letter-spacing: 0.08em;
     transition: color 200ms ease, transform 250ms cubic-bezier(.16,1,.3,1);
   }
   .index-list .ix-title {
@@ -860,15 +867,15 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   .index-list .ix-title .it { font-style: italic; color: var(--ink); transition: color 200ms ease; }
 
   .index-list .ix-tags {
-    font-family: var(--font-replica-mono); font-size: 10px;
+    font-family: var(--font-replica-mono); font-size: 12px;
     color: var(--ink);
-    text-transform: uppercase; letter-spacing: 0.14em;
+    text-transform: uppercase; letter-spacing: 0.08em;
     transition: color 200ms ease, transform 250ms cubic-bezier(.16,1,.3,1);
   }
   .index-list .ix-year {
-    font-family: var(--font-replica-mono); font-size: 11px;
+    font-family: var(--font-replica-mono); font-size: 12px;
     color: var(--ink);
-    text-transform: uppercase; letter-spacing: 0.12em;
+    text-transform: uppercase; letter-spacing: 0.08em;
     display: flex;
     justify-content: flex-end;
     align-items: baseline;
@@ -902,6 +909,9 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     .index-list li:hover .ix-date { color: var(--ink); }
     .index-list li:hover .ix-arrow { transform: translateX(8px); }
   }
+  .index-list a:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .index-list li:has(a:focus-visible)::before { transform: scaleY(1); transform-origin: bottom; }
+  .index-list li:has(a:focus-visible)::after { opacity: 1; }
 
 
   /* ─── ABOUT ─── */
@@ -915,7 +925,7 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     background: rgba(0, 0, 0, 0.45);
   }
   .about > .section-label { position: sticky; top: 110px; }
-  .about-text h3 {
+  .about-text h2 {
     font-family: var(--font-replica-regular);
     font-weight: 400;
     font-size: clamp(32px, 4.2vw, 58px);
@@ -925,13 +935,13 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     margin-bottom: 32px;
     color: var(--ink-soft);
   }
-  .about-text h3 .it { font-style: italic; color: var(--ink); }
+  .about-text h2 .it { font-style: italic; color: var(--ink); }
   /* a faint marker stroke across the lower half of the research areas */
-  .about-text h3 .hl {
+  .about-text h2 .hl {
     color: var(--ink);
     background: linear-gradient(transparent 58%, rgba(255,255,255,0.12) 58%, rgba(255,255,255,0.12) 90%, transparent 90%);
   }
-  .about-text p { margin-bottom: 16px; color: var(--ink-soft); max-width: 560px; }
+  .about-text p { margin-bottom: 16px; color: var(--ink-soft); max-width: 32em; font-size: 16px; line-height: 1.6; text-wrap: pretty; }
 
   .about-side {
     font-family: var(--font-replica-mono);
@@ -939,11 +949,11 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     color: var(--ink-soft);
     display: flex; flex-direction: column; gap: 40px;
   }
-  .about-side .block label {
-    display: block; color: var(--muted);
-    text-transform: uppercase; letter-spacing: 0.14em;
+  .about-side .block h3 {
+    display: block; color: var(--muted); font-weight: 400; margin-top: 0;
+    text-transform: uppercase; letter-spacing: 0.08em;
     margin-bottom: 14px;
-    font-size: 10px;
+    font-size: 12px;
     padding-bottom: 12px;
     border-bottom: 1px solid var(--rule);
   }
@@ -951,10 +961,8 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   .about-side ul li {
     display: flex; justify-content: space-between; gap: 16px;
     padding: 4px 0;
-    transition: color .25s;
   }
-  .about-side ul li:hover { color: var(--ink); }
-  .about-side ul li span + span { color: var(--muted); }
+  .about-side ul li span + span { color: var(--muted); white-space: nowrap; }
 
   /* ─── CONTACT ─── */
   .contact {
@@ -1021,12 +1029,12 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     min-width: 0;
   }
   .contact-label {
-    font-family: var(--font-replica-mono); font-size: 10px;
+    font-family: var(--font-replica-mono); font-size: 12px;
     color: var(--muted);
-    text-transform: uppercase; letter-spacing: 0.18em;
+    text-transform: uppercase; letter-spacing: 0.08em;
   }
   .contact-cell a {
-    font-family: var(--font-replica-regular); font-size: 13px; font-weight: 400;
+    font-family: var(--font-replica-regular); font-size: 15px; font-weight: 400;
     color: var(--ink-soft);
     letter-spacing: -0.014em;
     -webkit-tap-highlight-color: transparent;
@@ -1041,17 +1049,58 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   }
   .contact-cell a::after {
     content: '→';
+    content: '→' / '';
     font-size: 12px;
     transition: transform 200ms cubic-bezier(.16,1,.3,1);
     color: var(--ink-dim);
   }
+  .contact-cell a[target="_blank"]::after { content: '↗'; content: '↗' / ''; }
+  .contact-cell a[download]::after { content: '↓'; content: '↓' / ''; }
   .contact-cell a:hover { color: var(--ink); }
+  .contact-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; min-width: 0; }
+  /* the paper pages' ghost .cta at contact size: same hover lift, press and label crossfade */
+  .copy-email {
+    display: inline-flex; align-items: center;
+    padding: 6px 14px;
+    border: 1px solid var(--rule-2); border-radius: 999px;
+    font-family: var(--font-replica-mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--ink-soft); background: transparent; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 200ms ease, color 200ms ease, border-color 200ms ease,
+                transform 200ms cubic-bezier(.16,1,.3,1), box-shadow 200ms ease;
+  }
+  .copy-email[hidden] { display: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .copy-email:hover {
+      background: rgba(255,255,255,0.04); color: var(--ink);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(255,255,255,0.08);
+    }
+  }
+  .copy-email:active {
+    transform: translateY(-2px) scale(0.97);
+    transition: transform 140ms cubic-bezier(.16,1,.3,1);
+  }
+  .copy-email .label-swap { display: grid; }
+  .copy-email .label { grid-area: 1 / 1; transition: opacity 120ms cubic-bezier(.16,1,.3,1); }
+  .copy-email .label-done { opacity: 0; }
+  .copy-email.is-copied .label-idle { opacity: 0; }
+  .copy-email.is-copied .label-done { opacity: 1; }
+  .fpr { font-family: var(--font-replica-mono); font-size: 12px; line-height: 1.6; letter-spacing: 0.04em; color: var(--muted); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .manifesto p a, .projects-lede a {
+    text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
+    text-decoration-color: rgba(255, 255, 255, 0.35);
+  }
+  .manifesto p a:hover, .projects-lede a:hover { text-decoration-color: currentColor; }
   .contact-cell a:active {
     transform: scale(0.97);
     transition: transform 140ms cubic-bezier(.16,1,.3,1);
   }
   @media (hover: hover) and (pointer: fine) {
     .contact-cell a:hover::after { transform: translateX(6px); color: var(--ink); }
+    .contact-cell a[target="_blank"]:hover::after { transform: translate(3px, -3px); }
+    .contact-cell a[download]:hover::after { transform: translateY(3px); }
   }
 
   .end-credit {
@@ -1061,22 +1110,22 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     background: rgba(0, 0, 0, 0.5);
     border-top: 1px solid var(--rule);
     font-family: var(--font-replica-regular);
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 400;
     color: var(--muted);
     text-transform: uppercase;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.08em;
   }
   @media (max-width: 820px) {
-    .end-credit { padding: 14px 20px 18px; font-size: 9.5px; }
+    .end-credit { padding: 14px 20px 18px; }
   }
 
-  .reveal { opacity: 0; transform: translateY(28px); }
+  html.js-anim .reveal { opacity: 0; transform: translateY(28px); }
 
   /* Scroll pop-in (see the ScrollTrigger loop in the interactions script).
      Headings get a touch of scale overshoot on top of this same hidden state;
      the JS branches on tag name rather than a second CSS class. */
-  .pop-in { opacity: 0; transform: translateY(24px); }
+  html.js-anim .pop-in { opacity: 0; transform: translateY(24px); }
   /* back/forward arrival (see <head>): already seen, so no entrance */
   html.returning .pop-in,
   html.returning .reveal { opacity: 1; transform: none; }
@@ -1127,8 +1176,6 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   @keyframes vt-back-in { from { opacity: 0; transform: scale(0.96); } }
 
   @media (prefers-reduced-motion: reduce) {
-    .reveal { opacity: 1; transform: none; }
-    .pop-in { opacity: 1; transform: none; }
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     ::view-transition-old(root),
     ::view-transition-new(root) { animation: none; }
@@ -1145,6 +1192,7 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     .with-rail > .section-label { top: 100px; }
     .about { grid-template-columns: 140px 1fr 1fr; gap: 48px; }
     .index-list a { grid-template-columns: 54px 1fr 1fr 120px 18px; gap: 22px; }
+    #projects .index-list a { grid-template-columns: 54px 1.5fr 1fr 18px; }
     .contact h2 { font-size: clamp(40px, 8vw, 120px); }
   }
 
@@ -1154,16 +1202,17 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     nav ul { gap: 18px; font-size: 12px; }
     .hero { padding: 30px 20px 40px; }
     .projects, .about, .contact, .manifesto { padding-left: 20px; padding-right: 20px; }
-    .manifesto { padding-top: 110px; padding-bottom: 110px; }
+    .manifesto { padding-top: 72px; padding-bottom: 72px; }
     .about { grid-template-columns: 1fr; gap: 32px 0; padding-top: 100px; }
     .about > .section-label, .with-rail > .section-label { position: static; }
     .with-rail { grid-template-columns: 1fr; gap: 32px; }
+    #projects > .section-label, #work > .section-label { display: none; }
     .hero-foot { flex-direction: column; gap: 14px; align-items: center; }
     .contact-grid { grid-template-columns: 1fr 1fr; gap: 28px; }
     /* Three columns do not fit here. The tags used to be dropped outright,
        and the venue/date overflowed its narrow cell to the left and painted
        itself across the title. Both now take their own row under it. */
-    .index-list a { grid-template-columns: 36px 1fr; gap: 6px 14px; padding: 20px 0; }
+    .index-list a, #projects .index-list a { grid-template-columns: 36px 1fr; gap: 6px 14px; padding: 20px 0; }
     .index-list .ix       { grid-column: 1; grid-row: 1; }
     .index-list .ix-title { grid-column: 2; grid-row: 1; }
     .index-list .ix-tags  { grid-column: 2; grid-row: 2; }
@@ -1176,19 +1225,17 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     /* six links no longer fit beside the logo: logo on its own row, links
        spread across the full width beneath it instead of wrapping raggedly */
     nav { padding: 14px 16px; flex-wrap: wrap; row-gap: 4px; }
-    nav ul { flex: 1 1 100%; gap: 8px; font-size: 11px; justify-content: space-between; flex-wrap: nowrap; }
+    nav ul { flex: 1 1 100%; gap: 8px; font-size: 12px; justify-content: space-between; flex-wrap: nowrap; }
     nav .logo { font-size: 13px; }
     .hero { padding: 24px 16px 36px; min-height: calc(100vh - 100px); min-height: calc(100svh - 100px); }
     .projects, .about, .contact, .manifesto { padding-left: 16px; padding-right: 16px; }
-    .manifesto { padding-top: 80px; padding-bottom: 80px; }
+    .manifesto { padding-top: 56px; padding-bottom: 56px; }
     .hero-foot { font-size: 10px; }
     .projects-head h2, .contact h2 { font-size: clamp(36px, 11vw, 64px); }
-    .about-text h3 { font-size: clamp(26px, 7.5vw, 40px); }
-    .about-side { font-size: 11px; }
+    .about-text h2 { font-size: clamp(26px, 7.5vw, 40px); }
     .contact-grid { grid-template-columns: 1fr; gap: 22px; }
-    .index-list a { grid-template-columns: 28px 1fr; gap: 6px 10px; padding: 16px 0; }
-    .index-list .ix { font-size: 10px; }
-    .end-credit { padding: 12px 16px 16px; font-size: 9.5px; letter-spacing: 0.14em; }
+    .index-list a, #projects .index-list a { grid-template-columns: 28px 1fr; gap: 6px 10px; padding: 16px 0; }
+    .end-credit { padding: 12px 16px 16px; }
   }
 
   /* Landscape phones (low-height + wide) */
@@ -1235,6 +1282,7 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     nav .logo,
     nav ul li a { padding-block: 15px; padding-inline: 6px; margin-inline: -6px; }
     .contact-cell a { padding-block: 12px; }
+    .copy-email { padding-block: 10px; }
     .hero-foot .scroll-hint { padding-block: 10px; }
   }
 </style>
@@ -1323,7 +1371,7 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   <div class="section-label">manifesto</div>
   <div class="rail-content">
     <p id="manifesto-body" class="pop-in">
-      Most of my work is about getting real security guarantees on hardware that wasn't built for it: a network IDS small enough to run on IoT-class devices, an authentication scheme for UAV swarms that finishes before the radio times out, QKD control loops for industrial infrastructure. Each has little compute to spare and a real attack surface, and the design still has to work.
+      Most of my work is about getting real security guarantees on hardware that wasn't built for it: <a href="nids.html">a network IDS small enough to run on IoT-class devices</a>, <a href="rhaap.html">an authentication scheme for UAV swarms that finishes before the radio times out</a>, QKD control loops for industrial infrastructure. Each has little compute to spare and a real attack surface, and the design still has to work.
     </p>
   </div>
 </section>
@@ -1335,27 +1383,27 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   <div class="projects-head">
     <h2 class="pop-in">Things I've<br />built</h2>
     <p class="projects-lede pop-in">
-      software outside the papers, starting with <span class="it">private vector search</span> and a playground you can poke at.
+      software outside the papers, starting with <span class="it">private vector search</span> and <a href="caracal.html#playground">a playground you can poke at</a>.
     </p>
   </div>
 
   <ul class="index-list">
     <li class="pop-in">
       <a href="caracal.html">
-        <span class="ix">1</span>
+        <span class="ix" aria-hidden="true">1</span>
         <span class="ix-title">Caracal: <span class="it">private</span> vector search</span>
         <span class="ix-tags">applied cryptography · vector databases</span>
         <span class="ix-year"></span>
-        <span class="ix-arrow">→</span>
+        <span class="ix-arrow" aria-hidden="true">→</span>
       </a>
     </li>
     <li class="pop-in">
       <a href="grabbit.html">
-        <span class="ix">2</span>
+        <span class="ix" aria-hidden="true">2</span>
         <span class="ix-title">Grabbit: <span class="it">video</span> downloader</span>
         <span class="ix-tags">desktop app · yt-dlp · ffmpeg</span>
         <span class="ix-year"></span>
-        <span class="ix-arrow">→</span>
+        <span class="ix-arrow" aria-hidden="true">→</span>
       </a>
     </li>
   </ul>
@@ -1377,47 +1425,47 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   <ul class="index-list">
     <li class="pop-in">
       <a href="wip.html">
-        <span class="ix">1</span>
+        <span class="ix" aria-hidden="true">1</span>
         <span class="ix-title">Satellite <span class="it">quantum pseudonym</span> relay</span>
         <span class="ix-tags">quantum security · satellite networks</span>
         <span class="ix-year"><span class="ix-venue">IJSCN</span><span class="ix-date">under review</span></span>
-        <span class="ix-arrow">→</span>
+        <span class="ix-arrow" aria-hidden="true">→</span>
       </a>
     </li>
     <li class="pop-in">
       <a href="wip.html">
-        <span class="ix">2</span>
-        <span class="ix-title">SDQN feedback <span class="it">for</span> TF-QKD</span>
+        <span class="ix" aria-hidden="true">2</span>
+        <span class="ix-title">SDQN <span class="it">feedback</span> for TF-QKD</span>
         <span class="ix-tags">quantum networks · control systems</span>
         <span class="ix-year"><span class="ix-venue">IEEE TQE</span><span class="ix-date">under review</span></span>
-        <span class="ix-arrow">→</span>
+        <span class="ix-arrow" aria-hidden="true">→</span>
       </a>
     </li>
     <li class="pop-in">
       <a href="rhaap.html">
-        <span class="ix">3</span>
+        <span class="ix" aria-hidden="true">3</span>
         <span class="ix-title">R-HAAP: <span class="it">UAV swarm</span> authentication</span>
         <span class="ix-tags">applied cryptography · embedded systems</span>
         <span class="ix-year"><span class="ix-venue">IEEE CONECCT</span><span class="ix-date">2026</span></span>
-        <span class="ix-arrow">→</span>
+        <span class="ix-arrow" aria-hidden="true">→</span>
       </a>
     </li>
     <li class="pop-in">
       <a href="nids.html">
-        <span class="ix">4</span>
+        <span class="ix" aria-hidden="true">4</span>
         <span class="ix-title">Hybrid <span class="it">DNN-GNN</span> intrusion detection</span>
         <span class="ix-tags">network security · deep learning</span>
         <span class="ix-year"><span class="ix-venue">ICNWC</span><span class="ix-date">2026</span></span>
-        <span class="ix-arrow">→</span>
+        <span class="ix-arrow" aria-hidden="true">→</span>
       </a>
     </li>
     <li class="pop-in">
       <a href="qkd_scada.html">
-        <span class="ix">5</span>
-        <span class="ix-title">QKD <span class="it">for</span> SCADA in power grids</span>
+        <span class="ix" aria-hidden="true">5</span>
+        <span class="ix-title">QKD for <span class="it">SCADA</span> in power grids</span>
         <span class="ix-tags">quantum security · cyber-physical systems</span>
         <span class="ix-year"><span class="ix-venue">ICETCE</span><span class="ix-date">2025</span></span>
-        <span class="ix-arrow">→</span>
+        <span class="ix-arrow" aria-hidden="true">→</span>
       </a>
     </li>
   </ul>
@@ -1428,22 +1476,22 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
 <section class="about" id="about">
   <div class="section-label pop-in">about</div>
   <div class="about-text">
-    <h3 class="pop-in">
+    <h2 class="pop-in">
       MS CS student at <span class="it">UMass Amherst</span>, working on <span class="hl">network intrusion detection</span>, <span class="hl">applied cryptography</span>, and <span class="hl">quantum security</span>.
-    </h3>
+    </h2>
     <p class="pop-in">I care about systems that hold up under pressure, and that often means building them smaller. My research leans toward lightweight designs for constrained hardware: intrusion detection at the edge, authentication protocols for resource-limited devices, and control loops for quantum systems that have to converge in real time. I try to find the smallest design that still survives an adversary.</p>
   </div>
 
   <aside class="about-side">
     <div class="block pop-in">
-      <label>Education</label>
+      <h3>Education</h3>
       <ul>
         <li><span>MS CS, University of Massachusetts Amherst</span><span>'26-'28</span></li>
         <li><span>B.Tech CSE, SRM Institute of Science and Technology</span><span>'22-'26</span></li>
       </ul>
     </div>
     <div class="block pop-in">
-      <label>Focus areas</label>
+      <h3>Focus areas</h3>
       <ul>
         <li><span>Network intrusion detection</span></li>
         <li><span>Applied cryptography</span></li>
@@ -1453,7 +1501,7 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
       </ul>
     </div>
     <div class="block pop-in">
-      <label>Stack</label>
+      <h3>Stack</h3>
       <ul>
         <li><span>Python · C/C++ · Bash · SQL</span><span>core</span></li>
         <li><span>PyTorch · scikit-learn</span><span>ml</span></li>
@@ -1472,12 +1520,16 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
   <div class="rail-content">
     <h2 class="pop-in">
       why don't you<br />
-      come say <span class="it"><a href="mailto:aryanmondal@umass.edu">hi</a><svg class="hi-arrow" viewBox="0 0 100 100" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M93 35 C75 10 40 70 8 80 L20.7 82.9 M8 80 L16.8 70.4" /></svg><img class="hi-cat" src="hi-cat.webp" alt="" width="400" height="400" loading="lazy" decoding="async" /></span>
+      come say <span class="it"><a href="mailto:aryanmondal@umass.edu" aria-label="say hi by email">hi</a><svg class="hi-arrow" viewBox="0 0 100 100" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M93 35 C75 10 40 70 8 80 L20.7 82.9 M8 80 L16.8 70.4" /></svg><img class="hi-cat" src="hi-cat.webp" alt="" width="400" height="400" loading="lazy" decoding="async" /></span>
     </h2>
     <div class="contact-grid">
       <div class="contact-cell pop-in">
         <span class="contact-label">01 / email</span>
-        <a href="mailto:aryanmondal@umass.edu">aryanmondal@umass.edu</a>
+        <span class="contact-row">
+          <a href="mailto:aryanmondal@umass.edu">aryanmondal@umass.edu</a>
+          <button type="button" class="copy-email" data-copy="aryanmondal@umass.edu" aria-label="copy email address" hidden><span class="label-swap"><span class="label label-idle">copy</span><span class="label label-done">copied</span></span></button>
+        </span>
+        <span class="sr-only" aria-live="polite" id="copy-status"></span>
       </div>
       <div class="contact-cell pop-in">
         <span class="contact-label">02 / linkedin</span>
@@ -1485,7 +1537,8 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
       </div>
       <div class="contact-cell pop-in">
         <span class="contact-label">03 / pgp key</span>
-        <a href="publickey.asc" download title="6D49 E5F5 7D4D F236 9C46  FA07 2EA1 BB92 6408 ECEA">6408 ECEA</a>
+        <a href="publickey.asc" download>6408 ECEA</a>
+        <code class="fpr">6D49 E5F5 7D4D F236 9C46<br />FA07 2EA1 BB92 6408 ECEA</code>
       </div>
     </div>
   </div>
@@ -1493,7 +1546,7 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
 
 </main>
 
-<div class="end-credit">© 2026 aryan mondal</div>
+<footer class="end-credit">© 2026 aryan mondal</footer>
 
 <!-- Loaded here instead of <head> so the initial HTML paints before these
      third-party scripts are fetched/executed. -->
@@ -1532,6 +1585,10 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
 
 <!-- INTERACTIONS -->
 <script>
+  // a CDN script was blocked or failed: nothing will reveal the hidden start
+  // states, so show the page as it is
+  if (!window.gsap || !window.ScrollTrigger) document.documentElement.classList.remove('js-anim');
+
   /* ── custom cursor ── */
 
   let cursor;
@@ -1577,12 +1634,12 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
     }
 
     // any link / button: hover ring (no magnetic snap)
-    document.querySelectorAll('a, button').forEach(el => {
+    document.querySelectorAll('a[href], button').forEach(el => {
       el.addEventListener('mouseenter', () => cursor.classList.add('hover'));
       el.addEventListener('mouseleave', () => cursor.classList.remove('hover'));
     });
 
-    document.querySelectorAll('.index-list a').forEach(el => {
+    document.querySelectorAll('.index-list a[href]').forEach(el => {
       el.addEventListener('mouseenter', () => cursor.classList.add('view'));
       el.addEventListener('mouseleave', () => cursor.classList.remove('view'));
     });
@@ -1841,6 +1898,25 @@ if (window.__NO_GPU) document.documentElement.classList.add('no-gpu');
         );
       });
     }
+  }
+
+  // copy the email address: a mailto link does nothing for someone without a mail app
+  const copyBtn = document.querySelector('.copy-email');
+  const copyStatus = document.getElementById('copy-status');
+  if (copyBtn && navigator.clipboard && window.isSecureContext) {
+    copyBtn.hidden = false;
+    let reset;
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(copyBtn.dataset.copy).then(() => {
+        copyBtn.classList.add('is-copied');
+        copyStatus.textContent = 'Email address copied';
+        clearTimeout(reset);
+        reset = setTimeout(() => { copyBtn.classList.remove('is-copied'); copyStatus.textContent = ''; }, 2000);
+      }, () => {
+        // as on the paper pages, no fake success: the address stays selectable
+        copyStatus.textContent = 'Copying failed; select the address instead';
+      });
+    });
   }
 
   // contact: the cat sticker by "hi" pops up the first time the headline is
