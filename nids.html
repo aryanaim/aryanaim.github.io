@@ -383,7 +383,7 @@ if (!window.__NO_GPU) {
 
   main { position: relative; z-index: 2; }
 
-  /* nav — aligned with index */
+  /* nav, aligned with index */
   nav {
     position: relative;
     z-index: 50;
@@ -495,7 +495,8 @@ if (!window.__NO_GPU) {
   .paper-meta-strip em {
     font-style: normal; color: var(--ink); margin-right: 4px;
   }
-  .paper-meta-strip .dash { color: var(--ink-soft); }
+  /* drawn as a rule the width of the old em dash glyph, so the page has no em dash characters */
+  .paper-meta-strip .dash { display: inline-block; width: 0.76em; height: 1px; background: var(--ink-soft); }
   .paper-meta-strip .pill {
     display: inline-block;
     padding: 3px 10px;
@@ -916,12 +917,12 @@ if (!window.__NO_GPU) {
       Adaptive late fusion for real-time network intrusion detection on edge and IoT-class infrastructure.
     </p>
     <div class="paper-meta-strip">
-      <span><em>ICNWC 2026</em> · Apr 6–8</span>
-      <span class="dash">—</span>
+      <span><em>ICNWC 2026</em> · Apr 6-8</span>
+      <span class="dash" aria-hidden="true"></span>
       <span class="pill">peer-reviewed</span>
-      <span class="dash">—</span>
+      <span class="dash" aria-hidden="true"></span>
       <span>network intrusion detection</span>
-      <span class="dash">—</span>
+      <span class="dash" aria-hidden="true"></span>
       <span>network security and deep learning</span>
     </div>
 
@@ -1004,7 +1005,7 @@ if (!window.__NO_GPU) {
           </div>
           <div class="cell">
             <span class="k">dates</span>
-            <span class="v">6–8 April 2026</span>
+            <span class="v">6-8 April 2026</span>
           </div>
           <div class="cell">
             <span class="k">conference record</span>
@@ -1024,7 +1025,7 @@ if (!window.__NO_GPU) {
           </div>
           <div class="cell">
             <span class="k">pages</span>
-            <span class="v">1 – 7</span>
+            <span class="v">1-7</span>
           </div>
           <div class="cell">
             <span class="k">location</span>
@@ -1066,7 +1067,7 @@ if (!window.__NO_GPU) {
       <div class="paper-section" id="read">
         <h2>read in full</h2>
         <p>
-          Full text, architecture details, experimental setup, tables, and the complete reference list are hosted on IEEE Xplore. This page is a landing summary — the canonical version of the paper lives there.
+          The full text, architecture details, experimental setup, tables, and the complete reference list are on IEEE Xplore, which has the version of record. This page is only a summary.
         </p>
         <div class="cta-row">
           <a class="cta" href="https://ieeexplore.ieee.org/document/11518522" target="_blank" rel="noopener">
@@ -1221,7 +1222,7 @@ if (!window.__NO_GPU) {
   // nothing uses ScrollTrigger without a GPU, but loading it starts a rAF loop
   if (window.__NO_GPU && window.ScrollTrigger) ScrollTrigger.disable();
 
-  /* ── scroll reveals for paper sections — one-shot, to match index ── */
+  /* ── scroll reveals for paper sections: one-shot, to match index ── */
   if (window.gsap && window.ScrollTrigger && !window.__NO_GPU
       && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
     const fromSite = window.navigation && navigation.activation && navigation.activation.from;

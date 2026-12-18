@@ -383,7 +383,7 @@ if (!window.__NO_GPU) {
 
   main { position: relative; z-index: 2; }
 
-  /* nav — aligned with index */
+  /* nav, aligned with index */
   nav {
     position: relative;
     z-index: 50;
@@ -495,7 +495,8 @@ if (!window.__NO_GPU) {
   .paper-meta-strip em {
     font-style: normal; color: var(--ink); margin-right: 4px;
   }
-  .paper-meta-strip .dash { color: var(--ink-soft); }
+  /* drawn as a rule the width of the old em dash glyph, so the page has no em dash characters */
+  .paper-meta-strip .dash { display: inline-block; width: 0.76em; height: 1px; background: var(--ink-soft); }
   .paper-meta-strip .pill {
     display: inline-block;
     padding: 3px 10px;
@@ -916,12 +917,12 @@ if (!window.__NO_GPU) {
       R-HAAP: per-packet keys from HKDF and ChaCha20-Poly1305 AEAD, in place of the chaotic-map cryptography that lightweight UAV protocols have relied on.
     </p>
     <div class="paper-meta-strip">
-      <span><em>IEEE CONECCT 2026</em> · Jul 2–5</span>
-      <span class="dash">—</span>
+      <span><em>IEEE CONECCT 2026</em> · Jul 2-5</span>
+      <span class="dash" aria-hidden="true"></span>
       <span class="pill">peer-reviewed</span>
-      <span class="dash">—</span>
+      <span class="dash" aria-hidden="true"></span>
       <span>applied cryptography</span>
-      <span class="dash">—</span>
+      <span class="dash" aria-hidden="true"></span>
       <span>embedded systems</span>
     </div>
 
@@ -946,7 +947,7 @@ if (!window.__NO_GPU) {
             <span class="label">Packet delivery rate, held from 10 to 100 UAVs</span>
           </div>
           <div class="highlight">
-            <span class="value">150–250<span style="font-size:0.4em;"> µs</span></span>
+            <span class="value">150-250<span style="font-size:0.4em;"> µs</span></span>
             <span class="label">Per-packet crypto cost on an ARM Cortex-M4 at 168 MHz</span>
           </div>
           <div class="highlight">
@@ -1001,7 +1002,7 @@ if (!window.__NO_GPU) {
           </div>
           <div class="cell">
             <span class="k">dates</span>
-            <span class="v">2–5 July 2026</span>
+            <span class="v">2-5 July 2026</span>
           </div>
           <div class="cell">
             <span class="k">conference record</span>
@@ -1021,7 +1022,7 @@ if (!window.__NO_GPU) {
           </div>
           <div class="cell">
             <span class="k">pages</span>
-            <span class="v">1 – 8</span>
+            <span class="v">1-8</span>
           </div>
           <div class="cell">
             <span class="k">location</span>
@@ -1063,7 +1064,7 @@ if (!window.__NO_GPU) {
       <div class="paper-section" id="read">
         <h2>read in full</h2>
         <p>
-          Full text, the three protocol listings (session establishment, per-packet key derivation, secure transmission), the UavNetSim-v1 simulation setup, figures, tables, and the complete reference list are hosted on IEEE Xplore. This page is a landing summary — the canonical version of the paper lives there.
+          The full text, the three protocol listings (session establishment, per-packet key derivation, secure transmission), the UavNetSim-v1 simulation setup, figures, tables, and the complete reference list are on IEEE Xplore, which has the version of record. This page is only a summary.
         </p>
         <div class="cta-row">
           <a class="cta" href="https://ieeexplore.ieee.org/document/11700751" target="_blank" rel="noopener">
@@ -1218,7 +1219,7 @@ if (!window.__NO_GPU) {
   // nothing uses ScrollTrigger without a GPU, but loading it starts a rAF loop
   if (window.__NO_GPU && window.ScrollTrigger) ScrollTrigger.disable();
 
-  /* ── scroll reveals for paper sections — one-shot, to match index ── */
+  /* ── scroll reveals for paper sections: one-shot, to match index ── */
   if (window.gsap && window.ScrollTrigger && !window.__NO_GPU
       && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
     const fromSite = window.navigation && navigation.activation && navigation.activation.from;

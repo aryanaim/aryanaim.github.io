@@ -382,7 +382,7 @@ if (!window.__NO_GPU) {
 
   main { position: relative; z-index: 2; }
 
-  /* nav — aligned with index */
+  /* nav, aligned with index */
   nav {
     position: relative;
     z-index: 50;
@@ -494,7 +494,8 @@ if (!window.__NO_GPU) {
   .paper-meta-strip em {
     font-style: normal; color: var(--ink); margin-right: 4px;
   }
-  .paper-meta-strip .dash { color: var(--ink-soft); }
+  /* drawn as a rule the width of the old em dash glyph, so the page has no em dash characters */
+  .paper-meta-strip .dash { display: inline-block; width: 0.76em; height: 1px; background: var(--ink-soft); }
   .paper-meta-strip .pill {
     display: inline-block;
     padding: 3px 10px;
@@ -815,13 +816,13 @@ if (!window.__NO_GPU) {
   <section class="paper-hero" id="top">
     <h1>Grabbit</h1>
     <p class="paper-subtitle">
-      A small desktop app for saving videos from the web. Paste a link, get an mp4. Pick a file, see where it's been.
+      A small desktop app that saves videos from the web as mp4s and shows where a video file has been.
     </p>
     <div class="paper-meta-strip">
       <span><em>2026</em> · Python · yt-dlp</span>
-      <span class="dash">—</span>
+      <span class="dash" aria-hidden="true"></span>
       <span>Windows · macOS</span>
-      <span class="dash">—</span>
+      <span class="dash" aria-hidden="true"></span>
       <span>MIT licensed</span>
     </div>
   </section>
@@ -885,7 +886,7 @@ if (!window.__NO_GPU) {
           </li>
         </ol>
         <p>
-          With each sample video left out in turn, the settings named the right platform for 64–94% of its files, depending on the platform, and never the wrong one. 3 of 106 files from other sites and local encoders were wrongly matched to a platform. That's an early result, from 13–26 videos per platform and measured on the same samples its thresholds were tuned on, so expect less on videos it hasn't seen. The settings survive re-saving and metadata stripping but not re-encoding, so they name the last platform that encoded a video. A file with no trace isn't proof that it's original.
+          With each sample video left out in turn, the settings named the right platform for 64 to 94% of its files, depending on the platform, and never the wrong one. 3 of 106 files from other sites and local encoders were wrongly matched to a platform. That's an early result, from 13 to 26 videos per platform and measured on the same samples its thresholds were tuned on, so expect less on videos it hasn't seen. The settings survive re-saving and metadata stripping but not re-encoding, so they name the last platform that encoded a video. A file with no trace isn't proof that it's original.
         </p>
       </div>
 
@@ -1090,7 +1091,7 @@ if (!window.__NO_GPU) {
   // nothing uses ScrollTrigger without a GPU, but loading it starts a rAF loop
   if (window.__NO_GPU && window.ScrollTrigger) ScrollTrigger.disable();
 
-  /* ── scroll reveals for paper sections — one-shot, to match index ── */
+  /* ── scroll reveals for paper sections: one-shot, to match index ── */
   if (window.gsap && window.ScrollTrigger && !window.__NO_GPU
       && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
     const fromSite = window.navigation && navigation.activation && navigation.activation.from;

@@ -382,7 +382,7 @@ if (!window.__NO_GPU) {
 
   main { position: relative; z-index: 2; }
 
-  /* nav — aligned with index */
+  /* nav, aligned with index */
   nav {
     position: relative;
     z-index: 50;
@@ -494,7 +494,8 @@ if (!window.__NO_GPU) {
   .paper-meta-strip em {
     font-style: normal; color: var(--ink); margin-right: 4px;
   }
-  .paper-meta-strip .dash { color: var(--ink-soft); }
+  /* drawn as a rule the width of the old em dash glyph, so the page has no em dash characters */
+  .paper-meta-strip .dash { display: inline-block; width: 0.76em; height: 1px; background: var(--ink-soft); }
   .paper-meta-strip .pill {
     display: inline-block;
     padding: 3px 10px;
@@ -1014,11 +1015,11 @@ if (!window.__NO_GPU) {
     </p>
     <div class="paper-meta-strip">
       <span><em>2026</em> · C++23 · Bazel</span>
-      <span class="dash">—</span>
+      <span class="dash" aria-hidden="true"></span>
       <span class="pill">prototype</span>
-      <span class="dash">—</span>
+      <span class="dash" aria-hidden="true"></span>
       <span>private information retrieval</span>
-      <span class="dash">—</span>
+      <span class="dash" aria-hidden="true"></span>
       <span>secure computation</span>
     </div>
   </section>
@@ -1363,7 +1364,7 @@ if (!window.__NO_GPU) {
   // nothing uses ScrollTrigger without a GPU, but loading it starts a rAF loop
   if (window.__NO_GPU && window.ScrollTrigger) ScrollTrigger.disable();
 
-  /* ── scroll reveals for paper sections — one-shot, to match index ── */
+  /* ── scroll reveals for paper sections: one-shot, to match index ── */
   if (window.gsap && window.ScrollTrigger && !window.__NO_GPU
       && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
     const fromSite = window.navigation && navigation.activation && navigation.activation.from;
