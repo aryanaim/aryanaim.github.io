@@ -817,7 +817,7 @@ if (!window.__NO_GPU) {
   <section class="paper-hero" id="top">
     <h1>Grabbit</h1>
     <p class="paper-subtitle">
-      A small desktop app that saves videos from the web as mp4s and shows where a video file has been.
+      A small desktop app that saves videos and audio from the web and shows where a video file has been.
     </p>
     <div class="paper-meta-strip">
       <span><em>2026</em> · Python · yt-dlp</span>
@@ -835,10 +835,13 @@ if (!window.__NO_GPU) {
       <div class="paper-section" id="overview">
         <h2>overview</h2>
         <p class="lede">
-          Grabbit puts a window around yt-dlp and FFmpeg, so it handles every site yt-dlp supports, plus raw HLS (.m3u8) and DASH (.mpd) stream links. Downloads land in your Downloads folder in the best quality available, merged into one mp4. Options cap the quality or save audio only, and take a cookies.txt for videos that need a login.
+          Grabbit puts a window around yt-dlp and FFmpeg, so it handles every site yt-dlp supports, plus raw HLS (.m3u8) and DASH (.mpd) stream links. Downloads land in your Downloads folder in the best quality available, as an mp4 unless you pick another format. Options cap the quality, choose the format, and take a cookies.txt for videos that need a login.
         </p>
         <p>
-          For pages yt-dlp can't read, <b>Grab from browser</b> opens the page in a real browser window and picks up the video stream when you press play. There is nothing else to install: FFmpeg ships inside the app.
+          Video can be MP4, MKV, WebM, MOV, AVI or FLV. It's never re-encoded, which would be slow: each container takes the site's streams that fit it, and when none do, the download stops and suggests MP4 or MKV. Audio only saves M4A, MP3, Opus, OGG, FLAC or WAV, copying the site's sound when it's already in that format and converting it otherwise.
+        </p>
+        <p>
+          For pages yt-dlp can't read, <b>Grab from browser</b> opens the page in a real browser window and picks up the video stream when you press play. When a download fails, the error says what happened in plain words and offers the button that fixes it: Grab from browser, a cookies file, or another folder. There is nothing else to install: FFmpeg ships inside the app.
         </p>
         <p>
           <b>Trace a video</b> works the other way round. Pick any video file, one you downloaded or one someone sent you, and it lists where that file has been, from the traces that platforms, apps and phones leave inside it. It works offline and changes nothing.
@@ -865,7 +868,7 @@ if (!window.__NO_GPU) {
           </li>
           <li>
             <span class="k">04 / save</span>
-            <p>yt-dlp picks the best video and audio from the manifest, and FFmpeg merges them into one mp4 named after the page. Audio only saves an m4a instead.</p>
+            <p>yt-dlp picks the best video and audio from the manifest, and FFmpeg merges them into one file named after the page, in the format you chose.</p>
           </li>
         </ol>
       </div>
