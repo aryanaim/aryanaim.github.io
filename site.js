@@ -1,0 +1,122 @@
+// Shared by every page: dark mode, back links, copy buttons, Lenis scrolling and the custom cursor.
+(() => {
+  const root = document.documentElement, $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
+  const header = $('header');
+
+  /* light and dark; the choice is stored, and applied before paint by the script in <head> */
+  const tone = document.createElement('button');
+  tone.type = 'button'; tone.className = 'tone';
+  tone.innerHTML = '<svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.8 8.8 0 0 1 9.8 3.5a8.8 8.8 0 1 0 10.7 10.7Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.4"/><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></svg>';
+  $('nav', header).after(tone);
+  const setTone = (t) => {
+    if (t === 'dark') root.dataset.theme = t; else delete root.dataset.theme;
+    tone.title = t === 'dark' ? 'Light mode' : 'Dark mode'; tone.setAttribute('aria-label', tone.title);
+    $('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--bg').trim();
+  };
+  const saved = () => { try { return localStorage.getItem('tone'); } catch { return null; } };
+  tone.addEventListener('click', (e) => {
+    const t = root.dataset.theme ? 'light' : 'dark';
+    try { localStorage.setItem('tone', t); } catch { /* storage blocked: the choice lasts for this page only */ }
+    // crossfade for a click; instant from the keyboard (detail 0), with reduced motion, or without support
+    if (e.detail && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(() => setTone(t));
+    else setTone(t);
+  });
+  setTone(saved());
+  // a page kept in the back/forward cache, or open in another tab, follows the latest choice
+  addEventListener('pageshow', (e) => { if (e.persisted) setTone(saved()); });
+  addEventListener('storage', (e) => { if (e.key === 'tone') setTone(e.newValue); });
+
+  // the menu wraps to two lines on phones, so the first screen and jumps use its real height
+  new ResizeObserver(() => root.style.setProperty('--hh', header.offsetHeight + 'px')).observe(header);
+
+  /* [data-back] returns to the previous page on this site, restoring the
+     visitor's place; with no such page behind us the link's href is followed. */
+  const otherPage = (url) => { try { const u = new URL(url); return u.origin === location.origin && u.pathname !== location.pathname; } catch { return false; } };
+  $$('a[data-back]').forEach((a) => a.addEventListener('click', (e) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (window.navigation && navigation.currentEntry) {
+      const prev = navigation.entries().slice(0, navigation.currentEntry.index).reverse().find((x) => otherPage(x.url));
+      if (prev) { e.preventDefault(); navigation.traverseTo(prev.key); }
+    } else if (otherPage(document.referrer) && history.length > 1) { e.preventDefault(); history.back(); }
+  }));
+
+  /* copy buttons: the email address (hidden unless copying can work) and BibTeX */
+  const status = $('#copy-status');
+  $$('.copy-email, .copy-bib').forEach((btn) => {
+    if (!navigator.clipboard || !window.isSecureContext) return;
+    btn.hidden = false;
+    const idle = $('.label-idle', btn), done = $('.label-done', btn);
+    let reset;
+    btn.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(btn.dataset.copy || $('.bibtex', btn.closest('.paper-section')).textContent); }
+      catch { if (status) status.textContent = 'Copying failed; select the address instead'; return; }
+      btn.classList.add('is-copied'); idle.setAttribute('aria-hidden', 'true'); done.removeAttribute('aria-hidden');
+      if (status) status.textContent = 'Email address copied';
+      clearTimeout(reset);
+      reset = setTimeout(() => { btn.classList.remove('is-copied'); done.setAttribute('aria-hidden', 'true'); idle.removeAttribute('aria-hidden'); if (status) status.textContent = ''; }, 2000);
+    });
+  });
+
+  // a hello for whoever opens DevTools
+  console.log(String.raw`%c /\_/\
+( o.o )   poking around? respect.
+ > ^ <    found a bug? mail aryanmondal@umass.edu
+          PGP key: ${new URL('publickey.asc', $('link[rel=stylesheet]').href).href}`, 'font: 12px/1.5 monospace');
+
+  /* Without hardware acceleration every animated frame is painted on the CPU,
+     so smooth scrolling and the cursor are left to the browser. */
+  const noGpu = (() => {
+    try {
+      const gl = document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true });
+      if (!gl) return true;
+      const info = gl.getExtension('WEBGL_debug_renderer_info');
+      const name = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+    } catch { return true; }
+  })();
+  if (noGpu) return;
+
+  let lenis = null;
+  if (window.Lenis && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    lenis = new Lenis({ duration: .85, easing: (t) => (t === 1 ? 1 : 1 - 2 ** (-12 * t)), syncTouch: false, wheelMultiplier: .85 });
+    // middle-click autoscroll fights Lenis, so it pauses until that ends
+    let mid = false;
+    const off = () => { if (mid) { mid = false; lenis.start(); } };
+    addEventListener('mousedown', (e) => { if (e.button === 1 && !mid) { mid = true; lenis.stop(); } else off(); });
+    addEventListener('keydown', off); addEventListener('blur', off); addEventListener('wheel', off, { passive: true });
+    $$('a[href^="#"]:not(.skip-link)').forEach((a) => a.addEventListener('click', (e) => {
+      const h = a.getAttribute('href'), s = $(h);
+      if (!s || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault(); history.pushState(null, '', h);
+      s.tabIndex = -1; s.focus({ preventScroll: true }); // keyboard focus follows the jump
+      // from the real position: Lenis's own lags behind native scrolling (scrollbar, focus) and would miss
+      lenis.scrollTo(h === '#top' ? 0 : s.getBoundingClientRect().top + scrollY - header.offsetHeight, { duration: 1.5 });
+    }));
+  }
+
+  let cursor = null, x = 0, y = 0, tx = 0, ty = 0, last = 0;
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    cursor = document.createElement('div'); cursor.className = 'cursor'; cursor.setAttribute('aria-hidden', 'true');
+    document.body.append(cursor);
+    addEventListener('pointermove', (e) => {
+      tx = e.clientX; ty = e.clientY;
+      if (!cursor.style.opacity) { x = tx; y = ty; cursor.style.opacity = 1; document.body.classList.add('custom-cursor'); }
+    }, { passive: true });
+    addEventListener('pointerover', (e) => {
+      const a = e.target.closest?.('a, button, summary');
+      cursor.classList.toggle('hover', !!a); cursor.classList.toggle('view', !!a?.closest('.works'));
+    });
+  }
+  if (lenis || cursor) requestAnimationFrame(function frame(t) {
+    lenis?.raf(t);
+    if (cursor && (x !== tx || y !== ty)) {
+      // a rate per second, so it feels the same at 60 and 144Hz; snaps for the last 1/100px
+      const k = 1 - Math.exp(-18 * Math.min((t - last) / 1000, .05));
+      x = Math.abs(tx - x) < .01 ? tx : x + (tx - x) * k; y = Math.abs(ty - y) < .01 ? ty : y + (ty - y) * k;
+      cursor.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+    }
+    last = t;
+    requestAnimationFrame(frame);
+  });
+})();
