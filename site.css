@@ -186,9 +186,40 @@ html .cursor.view::after { color: var(--bg); }
   .ways a, .cell .v a { padding-block: 10px; }
 }
 
-@view-transition { navigation: auto; }
 /* page changes and the dark mode switch */
 ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; animation-timing-function: ease; }
+/* opening a work: its title grows from the list into the page's heading, and shrinks back on return.
+   --grow is the new title's font size over the old one's, so both stay the same size as they cross. */
+html { --grow: calc(7.4 / 4.5); }
+html:has(.works) { --grow: calc(4.5 / 7.4); }
+@media (max-width: 800px) {
+  html { --grow: calc(9.4 / 7.4); }
+  html:has(.works) { --grow: calc(7.4 / 9.4); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:active-view-transition-type(page) header { view-transition-name: header; }
+  html:active-view-transition-type(page) :is(.logo, .back) { view-transition-name: home; }
+  /* the old page clears before the new one arrives, so the title crosses an empty page */
+  html:active-view-transition-type(page)::view-transition { background: var(--bg); }
+  html:active-view-transition-type(page)::view-transition-old(root) { animation: vt-out .08s linear both; }
+  html:active-view-transition-type(page)::view-transition-new(root) { animation: vt-in .22s .16s ease both; }
+  html:active-view-transition-type(page) :is(.paper-hero h1:not(.away), .works a.opened h3) { view-transition-name: title; }
+}
+::view-transition-group(header), ::view-transition-group(home) { z-index: 1; animation-duration: .2s; }
+::view-transition-old(home) { inline-size: auto; animation: vt-out .08s linear both; }
+::view-transition-new(home) { inline-size: auto; animation: vt-in .12s .08s linear both; }
+::view-transition-group(title) { animation-duration: .4s; animation-delay: .06s; animation-timing-function: var(--ease); }
+::view-transition-old(title), ::view-transition-new(title) { inline-size: auto; transform-origin: 0 0; }
+::view-transition-old(title) { animation: vt-out .1s .04s linear both, title-old .4s .06s var(--ease) both; }
+::view-transition-new(title) { animation: vt-in .1s .04s linear both, title-new .4s .06s var(--ease) both; }
+/* no partner on the other page: fade with the page, without growing */
+::view-transition-old(title):only-child { animation: vt-out .08s linear both; }
+::view-transition-new(title):only-child { animation: vt-in .22s .16s ease both; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; } }
+@keyframes title-old { to { transform: scale(var(--grow)); } }
+@keyframes title-new { from { transform: scale(calc(1 / var(--grow))); } }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }

@@ -10,7 +10,7 @@
 <link rel="icon" href="/favicon.ico" type="image/x-icon" />
 <meta name="referrer" content="strict-origin-when-cross-origin" />
 <meta name="color-scheme" content="light" />
-<meta name="view-transition" content="same-origin" />
+<style>@view-transition { navigation: auto; types: page; }</style><!-- here, not in site.css: a late stylesheet loses the transition -->
 <meta name="format-detection" content="telephone=no" />
 <meta property="og:title" content="Caracal: private vector search" />
 <meta property="og:description" content="A vector database with private search: the server can't read your query, and the client can't see the stored data." />

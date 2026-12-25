@@ -10,7 +10,7 @@
 <link rel="icon" href="/favicon.ico" type="image/x-icon" />
 <meta name="referrer" content="strict-origin-when-cross-origin" />
 <meta name="color-scheme" content="light" />
-<meta name="view-transition" content="same-origin" />
+<style>@view-transition { navigation: auto; types: page; }</style><!-- here, not in site.css: a late stylesheet loses the transition -->
 <meta name="format-detection" content="telephone=no" />
 <meta property="og:title" content="Aryan Mondal: Security Researcher" />
 <meta property="og:description" content="Network intrusion detection, applied cryptography, and quantum security on constrained hardware." />
@@ -46,6 +46,27 @@
 </script>
 <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="site.css" />
+<link rel="expect" href="#contact" blocking="render" />
+<script>
+  // Marks the title you opened, so it can grow into that page's heading and shrink back on return (site.css).
+  // In <head> because the browser asks for it before the first paint.
+  {
+    const works = () => [...document.querySelectorAll('.works a')];
+    addEventListener('click', (e) => {
+      const a = e.target.closest?.('a');
+      if (a) try { sessionStorage.setItem('work', works().indexOf(a)); } catch { /* storage blocked: pages just fade */ }
+    }, true);
+    const mark = (other) => {
+      let n; try { n = sessionStorage.getItem('work'); } catch { /* as above */ }
+      works().forEach((a, i) => {
+        const r = a.getBoundingClientRect();
+        a.classList.toggle('opened', String(i) === n && !a.href.endsWith('/wip.html') && a.href === other?.url?.split('#')[0] && r.bottom > 45 && r.top < innerHeight);
+      });
+    };
+    addEventListener('pageswap', (e) => mark(e.activation?.entry));
+    addEventListener('pagereveal', () => mark(window.navigation?.activation?.from));
+  }
+</script>
 </head>
 <body>
 <a class="skip-link" href="#main">skip to content</a>

@@ -40,6 +40,10 @@
     } else if (otherPage(document.referrer) && history.length > 1) { e.preventDefault(); history.back(); }
   }));
 
+  // a heading scrolled out of view fades with its page instead of flying in from off screen (see "opening a work" in site.css)
+  const h1 = $('.paper-hero h1');
+  if (h1) for (const type of ['pageswap', 'pagereveal']) addEventListener(type, () => h1.classList.toggle('away', h1.getBoundingClientRect().bottom < header.offsetHeight));
+
   /* copy buttons: the email address (hidden unless copying can work) and BibTeX */
   const status = $('#copy-status');
   $$('.copy-email, .copy-bib').forEach((btn) => {
