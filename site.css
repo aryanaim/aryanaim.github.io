@@ -43,16 +43,11 @@ section { padding-inline: var(--edge); }
 header { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; flex-wrap: wrap; gap: 0 14px; padding: 4px var(--edge); background: var(--bg); font-size: 15px; }
 header a { display: inline-block; padding: 8px 0; }
 header nav { display: flex; gap: 0 24px; margin-left: auto; white-space: nowrap; }
-.logo { display: grid; }
-.logo span { grid-area: 1 / 1; }
-.logo .logo-b { opacity: 0; }
 .tone { display: grid; place-items: center; width: 32px; height: 32px; margin: 0 -7px 0 3px; transition: transform .16s var(--ease); }
 .tone svg { grid-area: 1 / 1; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 html:not([data-theme=dark]) .sun, html[data-theme=dark] .moon { display: none; }
 @media (hover: hover) {
   header nav a:hover, .back:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
-  .logo:hover .logo-a { opacity: 0; }
-  .logo:hover .logo-b { opacity: 1; }
 }
 
 /* links and buttons */
