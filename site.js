@@ -69,7 +69,7 @@
 
   /* Without hardware acceleration every animated frame is painted on the CPU,
      so smooth scrolling and the cursor are left to the browser. */
-  const noGpu = (() => {
+  const noGpu = window.__NO_GPU = (() => {
     try {
       const gl = document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true });
       if (!gl) return true;
@@ -98,6 +98,17 @@
       lenis.scrollTo(h === '#top' ? 0 : s.getBoundingClientRect().top + scrollY - header.offsetHeight, { duration: 1.5 });
     }));
   }
+
+  /* magnetic buttons: they lean a few px towards the mouse, the label a little further; site.css lets go when it leaves */
+  if (matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) $$('.cta').forEach((a) => {
+    const label = document.createElement('span'); label.className = 'pull';
+    label.append(...a.childNodes); a.append(label);
+    a.addEventListener('pointermove', (e) => {
+      // offsetLeft/Top ignore the pull, so the button never chases itself
+      const x = (e.pageX - a.offsetLeft) / a.offsetWidth - .5, y = (e.pageY - a.offsetTop) / a.offsetHeight - .5;
+      a.style.translate = `${x * 16}px ${y * 12}px`; label.style.translate = `${x * 8}px ${y * 6}px`;
+    });
+  });
 
   let cursor = null, x = 0, y = 0, tx = 0, ty = 0, last = 0;
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {

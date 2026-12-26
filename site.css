@@ -61,6 +61,11 @@ html:not([data-theme=dark]) .sun, html[data-theme=dark] .moon { display: none; }
 .cta { background: var(--fg); color: var(--bg); }
 .cta.ghost, .copy-email { background: none; color: var(--fg); }
 .cta:active, .copy-email:active { transform: scale(.97); }
+/* magnetic buttons (site.js pulls them): quick to follow the mouse, springy to let go */
+.pull { display: inline-block; }
+.cta, .pull { transition: transform .16s var(--ease), translate .5s cubic-bezier(.34, 1.56, .64, 1); }
+.cta:hover, .cta:hover .pull { transition-duration: .16s, .2s; transition-timing-function: var(--ease); }
+.cta:not(:hover), .cta:not(:hover) .pull { translate: none !important; }
 @media (hover: hover) { .cta:hover, .cta.ghost:hover, .copy-email:hover { background: color-mix(in srgb, var(--fg) 82%, var(--bg)); color: var(--bg); } }
 .cta-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .label-swap { display: grid; }

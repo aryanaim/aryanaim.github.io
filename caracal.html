@@ -36,7 +36,7 @@
 <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="site.css" />
 <style>
-  /* playground: a small 2-D index you can search. Redrawn on input only, never animated. */
+  /* playground: a small 2-D index you can search. The map is redrawn on input only; just the controls move. */
   :root { --map: #f7f7f7; }
   html[data-theme=dark] { --map: #0c0c0c; }
   .playground { padding-block: 12px 90px; }
@@ -51,10 +51,18 @@
   .pg-col h3 { margin: 28px 0 14px; padding-bottom: 9px; border-bottom: 1px solid var(--line); }
   .pg-col h3:first-child { margin-top: 0; }
 
-  .pg-field { display: grid; gap: 8px; margin-bottom: 20px; }
+  .pg-field { position: relative; display: grid; gap: 8px; margin-bottom: 20px; }
   .pg-field label, .pg-k { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; }
   .pg-field small { font-size: 14px; line-height: 1.4; color: var(--mut); }
   .pg-field input[type="range"] { width: 100%; accent-color: var(--fg); }
+  /* the value over a slider being dragged; it turns about its tip, and stays up long enough to swing upright */
+  .pg-tip { position: absolute; left: 0; z-index: 1; padding: 3px 9px; background: var(--fg); color: var(--bg); font-size: 14px; pointer-events: none; transform-origin: 50% calc(100% + 5px); opacity: 0; transition: opacity .15s .3s; }
+  .pg-tip.on { opacity: 1; transition: opacity .12s; }
+  @starting-style { .pg-tip.on { opacity: 0; } }
+  /* the number moves from the label to the bubble and back */
+  .pg-field output { transition: opacity .15s .3s; }
+  .pg-field:has(.pg-tip.on) output { opacity: 0; transition: opacity .12s; }
+  .pg-tip::after { content: ""; position: absolute; top: 100%; left: 50%; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: var(--fg); }
   .pg-field label > span { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; }
   .pg-tag { color: var(--mut); font-size: 14px; } /* the real term, for readers who know it */
   .pg-more { margin-top: 28px; }
@@ -64,16 +72,18 @@
   .pg-more[open] summary::after { content: "−"; }
   /* opens and closes smoothly where supported, snaps elsewhere */
   .pg-more { interpolate-size: allow-keywords; }
-  .pg-more::details-content { height: 0; opacity: 0; overflow: clip; overflow-clip-margin: 8px; /* room for focus rings */ transition: height .15s var(--ease), opacity .15s var(--ease), content-visibility .15s allow-discrete; }
+  .pg-more::details-content { height: 0; opacity: 0; overflow: clip; overflow-clip-margin: 24px; /* room for focus rings and .pg-tip */ transition: height .15s var(--ease), opacity .15s var(--ease), content-visibility .15s allow-discrete; }
   .pg-more[open]::details-content { height: auto; opacity: 1; transition-duration: .2s; }
   @media (prefers-reduced-motion: reduce) { .pg-more::details-content { transition: opacity .15s, content-visibility .15s allow-discrete !important; } }
 
   .pg-nav { display: flex; align-items: center; gap: 14px; }
-  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
-  .seg button, .pg-btn { font-size: 14px; border: 1px solid color-mix(in srgb, var(--fg) 45%, transparent); padding: 6px 11px; transition: transform .16s var(--ease); }
+  .seg, .seg-fill { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg { position: relative; }
+  .seg-fill { position: absolute; inset: 0; background: var(--fg); color: var(--bg); letter-spacing: normal; pointer-events: none; } /* see press() */
+  .seg button, .seg-fill span, .pg-btn { font-size: 14px; border: 1px solid color-mix(in srgb, var(--fg) 45%, transparent); padding: 6px 11px; transition: transform .16s var(--ease); }
   .seg button:active, .pg-btn:not(:disabled):active { transform: scale(.97); }
-  .seg button b { margin-right: 5px; }
-  .seg button[aria-pressed="true"], .pg-btn.go { color: var(--bg); background: var(--fg); border-color: var(--fg); }
+  .seg b { margin-right: 5px; }
+  .seg:not(.gliding) button[aria-pressed="true"], .pg-btn.go { color: var(--bg); background: var(--fg); border-color: var(--fg); }
   .pg-btn:disabled { opacity: .35; cursor: default; }
   @media (hover: hover) { .seg button:hover, .pg-btn:not(:disabled):hover { border-color: var(--fg); } }
 
@@ -121,7 +131,7 @@
     .pg-stats { grid-template-columns: 1fr 1fr; }
   }
   @media (pointer: coarse) {
-    .seg button, .pg-btn { padding: 11px 14px; }
+    .seg button, .seg-fill span, .pg-btn { padding: 11px 14px; }
     .pg-more summary { padding-block: 12px; }
   }
 </style>
@@ -352,7 +362,7 @@
 <script src="site.js"></script>
 <script>
   /* ── playground: a 2-D Caracal index, searched in the clear so each view can
-     show exactly what its party would hold. Redrawn on input, never animated. ── */
+     show exactly what its party would hold. The map is redrawn on input, never animated. ── */
   (function playground() {
     const canvas = document.getElementById('pg-canvas');
     if (!canvas) return;
@@ -682,11 +692,38 @@
     const announce = () => {
       $('pg-live').textContent = `${R.hit} of ${R.exact.length} correct. ${R.fetched.size} of ${bucketCount()} groups downloaded.`;
     };
+    // without graphics acceleration, or with reduced motion, the controls jump instead of moving
+    const still = () => window.__NO_GPU || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* Presses one button of a group. After a click (not from the keyboard) the black fill slides over: an inverted
+       copy of the group is laid on top and clipped to the moving box, so the text flips exactly at its edge. */
+    function press(group, btn, slide) {
+      const btns = [...group.querySelectorAll('button')], to = btns.indexOf(btn);
+      const from = btns.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
+      btns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      if (!slide || from === to || still()) return;
+      let fill = group.querySelector('.seg-fill');
+      const now = fill && getComputedStyle(fill).clipPath; // still sliding: carry on from here
+      if (!fill) {
+        fill = document.createElement('div'); fill.className = 'seg-fill'; fill.setAttribute('aria-hidden', 'true');
+        fill.innerHTML = btns.map((b) => `<span>${b.innerHTML}</span>`).join('');
+        group.append(fill);
+      }
+      const box = fill.getBoundingClientRect(), clip = (i) => {
+        const r = fill.children[i].getBoundingClientRect();
+        return `inset(${r.top - box.top}px ${box.right - r.right}px ${box.bottom - r.bottom}px ${r.left - box.left}px)`;
+      };
+      fill.getAnimations().forEach((a) => a.cancel());
+      group.classList.add('gliding');
+      fill.animate({ clipPath: [now || clip(from), clip(to)] }, { duration: 250, easing: 'cubic-bezier(.77, 0, .175, 1)' })
+        .onfinish = () => { fill.remove(); group.classList.remove('gliding'); };
+    }
+
     // every way of changing step (pills, back, next) goes through here
-    function setStage(n) {
+    function setStage(n, slide) {
       S.stage = Math.max(1, Math.min(4, n));
-      document.querySelectorAll('.playground .seg[data-key="stage"] button')
-        .forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.v === S.stage)));
+      const group = document.querySelector('.playground .seg[data-key="stage"]');
+      press(group, group.querySelector(`button[data-v="${S.stage}"]`), slide);
       $('pg-stepno').textContent = `step ${S.stage} of 4`;
       $('pg-prev').disabled = S.stage === 1;
       $('pg-next').disabled = S.stage === 4;
@@ -709,12 +746,40 @@
       schedule();
     }
 
+    /* A bubble with the value over the slider being dragged. It trails the thumb, leans back with the speed and
+       springs upright. */
+    const tip = document.createElement('div'); tip.className = 'pg-tip'; tip.setAttribute('aria-hidden', 'true');
+    let held = null, goal = 0, x = 0, lean = 0, spin = 0, last = 0, raf = 0;
+    // shortcut: assumes a 16px thumb (Chrome, Edge, Safari), a few px off elsewhere; style the thumb if that ever shows
+    const thumb = (el) => 8 + (el.value - el.min) / (el.max - el.min) * (el.offsetWidth - 16);
+    function swing(t) {
+      const dt = Math.min((t - (last || t)) / 1000, .032), gap = goal - x;
+      last = t;
+      x += gap * (1 - Math.exp(-30 * dt));
+      spin += ((Math.max(-32, Math.min(32, gap * -1.2)) - lean) * 300 - spin * 17) * dt;
+      lean += spin * dt;
+      tip.style.transform = `translate(calc(${x}px - 50%), -100%) rotate(${lean}deg)`;
+      raf = held || Math.abs(goal - x) > .1 || Math.abs(lean) > .1 || Math.abs(spin) > 1 ? requestAnimationFrame(swing) : 0;
+      if (!raf) last = 0;
+    }
+    const grab = (el, out) => {
+      if (still()) return;
+      held = el; goal = x = thumb(el); lean = spin = 0;
+      tip.textContent = out.textContent; tip.style.top = el.offsetTop - 8 + 'px'; tip.classList.add('on');
+      el.parentElement.append(tip);
+      if (!raf) swing(performance.now());
+    };
+    const drop = () => { held = null; tip.classList.remove('on'); };
+    addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+
     [['pg-n', 'n', 3], ['pg-noise', 'noise', 3, (v) => v + '%'], ['pg-lists', 'lists', 2],
      ['pg-nprobe', 'nprobe', 1], ['pg-k', 'k', 0]].forEach(([id, key, level, fmt]) => {
       const el = $(id), out = $(id + '-out');
+      el.addEventListener('pointerdown', (e) => { if (!e.button) grab(el, out); });
       el.addEventListener('input', () => {
         S[key] = +el.value;
         out.textContent = fmt ? fmt(S[key]) : S[key];
+        if (held === el) { tip.textContent = out.textContent; goal = thumb(el); }
         update(level);
       });
       el.addEventListener('change', announce);
@@ -725,14 +790,14 @@
         const btn = e.target.closest('button');
         if (!btn) return;
         const key = group.dataset.key;
-        if (key === 'stage') return setStage(+btn.dataset.v);
-        group.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        if (key === 'stage') return setStage(+btn.dataset.v, e.detail);
+        press(group, btn, e.detail);
         S[key] = btn.dataset.v;
         if (key === 'dataset') update(3); else schedule();
       });
     });
-    $('pg-prev').addEventListener('click', () => setStage(S.stage - 1));
-    $('pg-next').addEventListener('click', () => setStage(S.stage + 1));
+    $('pg-prev').addEventListener('click', (e) => setStage(S.stage - 1, e.detail));
+    $('pg-next').addEventListener('click', (e) => setStage(S.stage + 1, e.detail));
     $('pg-regen').addEventListener('click', () => { S.seed = (S.seed * 48271) % 2147483647; update(3); announce(); });
 
     const moveTo = (x, y) => { S.q = [clamp(x), clamp(y)]; S.moved = true; runSearch(); schedule(); };
