@@ -101,7 +101,7 @@
 
   /* magnetic buttons: they lean a few px towards the mouse, the label a little further; site.css lets go when it leaves */
   const lively = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches;
-  if (lively) $$('.cta, .copy-email').forEach((a) => {
+  if (lively) $$('.cta, .copy-email, .scroll-hint').forEach((a) => {
     const label = document.createElement('span'); label.className = 'pull';
     label.append(...a.childNodes); a.append(label);
     a.addEventListener('pointermove', (e) => {
@@ -110,6 +110,27 @@
       a.style.translate = `${x * 16}px ${y * 12}px`; label.style.translate = `${x * 8}px ${y * 6}px`;
     });
   });
+
+  /* the hero's last words follow the link you point at or tab to (its data-build) */
+  const swap = lively && $('.hero .swap');
+  if (swap) {
+    const rest = swap.textContent;
+    let shown = rest, soon;
+    const sync = (roll) => {
+      const now = $('.hero .lead a:is(:hover, :focus-visible)')?.dataset.build || rest;
+      if (now === shown) return;
+      swap.textContent = now;
+      if (roll) {
+        const box = document.createElement('span'), word = document.createElement('i');
+        box.className = 'roll'; box.dataset.was = shown; box.style.setProperty('--up', now === rest ? -1 : 1);
+        word.textContent = now; box.append(word); swap.replaceChildren(box);
+      }
+      shown = now;
+    };
+    // the short wait lets the mouse cross a link on its way elsewhere; the keyboard changes the words without the roll
+    for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout']) $('.hero .lead').addEventListener(type, () => { clearTimeout(soon); soon = setTimeout(sync, 80, type.startsWith('pointer')); });
+    addEventListener('pageshow', (e) => { if (e.persisted) sync(); });
+  }
 
   /* the contact heading: letters near the mouse get bolder, then settle back; site.css smooths the change */
   const say = lively && $('.say');
