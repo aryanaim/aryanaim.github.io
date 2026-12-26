@@ -63,9 +63,9 @@ html:not([data-theme=dark]) .sun, html[data-theme=dark] .moon { display: none; }
 .cta:active, .copy-email:active { transform: scale(.97); }
 /* magnetic buttons (site.js pulls them): quick to follow the mouse, springy to let go */
 .pull { display: inline-block; }
-.cta, .pull { transition: transform .16s var(--ease), translate .5s cubic-bezier(.34, 1.56, .64, 1); }
-.cta:hover, .cta:hover .pull { transition-duration: .16s, .2s; transition-timing-function: var(--ease); }
-.cta:not(:hover), .cta:not(:hover) .pull { translate: none !important; }
+.cta, .copy-email, .pull { transition: transform .16s var(--ease), translate .5s cubic-bezier(.34, 1.56, .64, 1); }
+:is(.cta, .copy-email):hover, :is(.cta, .copy-email):hover .pull { transition-duration: .16s, .2s; transition-timing-function: var(--ease); }
+:is(.cta, .copy-email):not(:hover), :is(.cta, .copy-email):not(:hover) .pull { translate: none !important; }
 @media (hover: hover) { .cta:hover, .cta.ghost:hover, .copy-email:hover { background: color-mix(in srgb, var(--fg) 82%, var(--bg)); color: var(--bg); } }
 .cta-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .label-swap { display: grid; }
@@ -105,6 +105,7 @@ html:not([data-theme=dark]) .sun, html[data-theme=dark] .moon { display: none; }
 .facts li span + span { color: var(--mut); white-space: nowrap; }
 .contact { padding-top: 130px; }
 .say { font-size: 12.2vw; line-height: .86; letter-spacing: -.065em; margin-left: -.04em; padding-bottom: 60px; }
+.say span span { transition: font-weight .3s var(--ease); } /* letters, split up by site.js */
 .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
 .ways > div { border-top: 1px solid var(--line); padding-top: 9px; }
 .ways h3 { color: var(--mut); padding-bottom: 6px; }

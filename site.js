@@ -100,7 +100,8 @@
   }
 
   /* magnetic buttons: they lean a few px towards the mouse, the label a little further; site.css lets go when it leaves */
-  if (matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) $$('.cta').forEach((a) => {
+  const lively = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches;
+  if (lively) $$('.cta, .copy-email').forEach((a) => {
     const label = document.createElement('span'); label.className = 'pull';
     label.append(...a.childNodes); a.append(label);
     a.addEventListener('pointermove', (e) => {
@@ -109,6 +110,27 @@
       a.style.translate = `${x * 16}px ${y * 12}px`; label.style.translate = `${x * 8}px ${y * 6}px`;
     });
   });
+
+  /* the contact heading: letters near the mouse get bolder, then settle back; site.css smooths the change */
+  const say = lively && $('.say');
+  if (say) {
+    say.setAttribute('aria-label', say.textContent.trim().replace(/\s+/g, ' ')); // read as a sentence, not letter by letter
+    const all = document.createElement('span'); all.setAttribute('aria-hidden', 'true');
+    all.append(...[...say.childNodes].flatMap((n) => n.nodeType !== Node.TEXT_NODE ? n : [...n.data.trim()].map((c) => Object.assign(document.createElement('span'), { textContent: c }))));
+    say.replaceChildren(all);
+    const letters = $$('span span', say);
+    let at = null; // each letter's middle, measured while all are at rest, or they would run from the mouse
+    addEventListener('resize', () => { at = null; });
+    say.addEventListener('pointermove', (e) => {
+      at ||= letters.map((l) => { const r = l.getBoundingClientRect(); return [r.left + r.width / 2 + scrollX, r.top + r.height / 2 + scrollY]; });
+      const reach = 1.5 * parseFloat(getComputedStyle(say).fontSize);
+      letters.forEach((l, i) => {
+        const near = Math.max(0, 1 - Math.hypot(e.pageX - at[i][0], e.pageY - at[i][1]) / reach);
+        l.style.fontWeight = Math.round(500 + 400 * near * near * (3 - 2 * near));
+      });
+    });
+    say.addEventListener('pointerleave', () => letters.forEach((l) => { l.style.fontWeight = ''; }));
+  }
 
   let cursor = null, x = 0, y = 0, tx = 0, ty = 0, last = 0;
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
