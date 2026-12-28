@@ -8,15 +8,23 @@
   tone.type = 'button'; tone.className = 'tone';
   tone.innerHTML = '<svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.8 8.8 0 0 1 9.8 3.5a8.8 8.8 0 1 0 10.7 10.7Z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.4"/><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></svg>';
   $('nav', header).after(tone);
+  // the favicon follows; both are kept in memory, so the switch never waits for a download
+  const icon = $('link[rel=icon]'), icons = { light: icon.href, dark: new URL('/favicon-dark.ico', location).href };
+  const setIcon = (t) => { const next = icons[t === 'dark' ? t : 'light']; if (icon.href !== next) icon.href = next; };
+  for (const t in icons) fetch(icons[t]).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => {
+    const file = new FileReader(); file.onload = () => { icons[t] = file.result; }; file.readAsDataURL(b);
+  }).catch(() => { /* the address still works, only slower */ });
   const setTone = (t) => {
     if (t === 'dark') root.dataset.theme = t; else delete root.dataset.theme;
     tone.title = t === 'dark' ? 'Light mode' : 'Dark mode'; tone.setAttribute('aria-label', tone.title);
+    setIcon(t);
     $('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--bg').trim();
   };
   const saved = () => { try { return localStorage.getItem('tone'); } catch { return null; } };
   tone.addEventListener('click', (e) => {
     const t = root.dataset.theme ? 'light' : 'dark';
     try { localStorage.setItem('tone', t); } catch { /* storage blocked: the choice lasts for this page only */ }
+    setIcon(t); // at once, not after the crossfade has been set up
     // crossfade for a click; instant from the keyboard (detail 0), with reduced motion, or without support
     if (e.detail && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(() => setTone(t));
     else setTone(t);
