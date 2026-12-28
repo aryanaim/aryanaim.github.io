@@ -88,9 +88,9 @@ html:not([data-theme=dark]) .sun, html[data-theme=dark] .moon { display: none; }
 
 /* home: work lists */
 .works-section { padding-top: 110px; }
-.intro { max-width: 30em; color: var(--mut); }
+.intro { max-width: 30em; color: var(--mut); text-wrap: pretty; }
 .works { padding-top: 22px; }
-.works a { display: grid; grid-template-columns: 1fr 20vw; gap: 0 24px; align-items: center; border-top: 1px solid var(--line); padding: 12px 0; }
+.works a { display: grid; grid-template-columns: 1fr 24vw; gap: 0 24px; align-items: center; border-top: 1px solid var(--line); padding: 12px 0; }
 .works h3 { font-size: 4.5vw; line-height: .95; letter-spacing: -.05em; padding-bottom: .08em; }
 .meta { color: var(--mut); }
 @media (hover: hover) {
@@ -139,7 +139,7 @@ footer { padding: 90px var(--edge) 24px; color: var(--mut); font-size: 15px; }
 .highlights { display: grid; grid-template-columns: 1fr 1fr; gap: 34px 24px; }
 .highlight span { display: block; }
 .highlight .value { font-size: 6.4vw; line-height: .9; letter-spacing: -.06em; padding-bottom: 10px; }
-.highlight .value span { display: inline; }
+.highlight .value span { display: inline; letter-spacing: -.02em; } /* or the units keep the big number's spacing */
 .highlight .label { max-width: 22em; color: var(--mut); }
 .author-list, .info-grid, .keyword-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
 .author-list li, .info-grid .cell, .keyword-list .kw { border-top: 1px solid var(--line); padding: 9px 0; }
