@@ -7,7 +7,7 @@
 <title>Caracal: private vector search</title>
 <meta name="description" content="Caracal is a vector database with private search: the server can't read your query, and the client can't see the stored data. With an interactive playground." />
 <meta name="theme-color" content="#e2e2e2" />
-<link rel="icon" href="/favicon.ico" type="image/x-icon" />
+<link rel="icon" href="/favicon.ico?v=3" type="image/x-icon" />
 <meta name="referrer" content="strict-origin-when-cross-origin" />
 <meta name="color-scheme" content="light" />
 <style>@view-transition { navigation: auto; types: page; }</style><!-- here, not in site.css: a late stylesheet loses the transition -->
@@ -33,8 +33,9 @@
   "url": "https://aryanaim.me/caracal.html"
 }
 </script>
-<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="site.css?v=2" />
+<link rel="preload" href="fonts/geist-serif.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="site.css?v=7" />
 <style>
   /* playground: a small 2-D index you can search. The map is redrawn on input only; just the controls move. */
   :root { --map: #f7f7f7; }
@@ -107,7 +108,10 @@
   .chip.on { background: var(--fg); opacity: 1; }
   .chip.drop { opacity: 1; background: repeating-linear-gradient(45deg, var(--c, #6a6a6a) 0 2px, transparent 2px 4px); outline: 1px solid var(--c, #6a6a6a); outline-offset: -1px; }
 
-  .pg-metric .value { display: block; font-size: clamp(44px, 4.6vw, 80px); line-height: .9; letter-spacing: -.06em; }
+  .pg-metric .value { display: block; font-size: clamp(44px, 4.6vw, 80px); line-height: .9; }
+  /* spinning numbers: the soft edges they fade at take no room, and stay clear of the text around the score */
+  number-flow { --number-flow-mask-height: .25em; --number-flow-mask-width: .2em; margin-block: calc(-.05em - var(--number-flow-mask-height)); }
+  .value number-flow { --number-flow-mask-height: .12em; }
   .pg-metric .label { display: block; margin-top: 10px; font-size: 14px; line-height: 1.4; color: var(--mut); }
   .pg-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 22px; }
   .pg-stats dt { font-size: 14px; line-height: 1.3; color: var(--mut); }
@@ -365,7 +369,8 @@
 <footer>© 2026 aryan mondal</footer>
 
 <script src="https://unpkg.com/lenis@1.1.20/dist/lenis.min.js"></script>
-<script src="site.js?v=2"></script>
+<script src="site.js?v=7"></script>
+<script type="module" src="number-flow.js"></script>
 <script>
   /* ── playground: a 2-D Caracal index, searched in the clear so each view can
      show exactly what its party would hold. The map is redrawn on input, never animated. ── */
@@ -554,7 +559,7 @@
     }
 
     function note(text) {
-      ctx.font = '500 13px Archivo, sans-serif';
+      ctx.font = '500 13px Geist, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = P.note;
       ctx.fillText(text, W / 2, W - 18);
@@ -587,7 +592,7 @@
       }
 
       if (v !== 'client') {
-        ctx.font = '500 11px Archivo, sans-serif';
+        ctx.font = '500 11px Geist, sans-serif';
         ctx.textBaseline = 'bottom';
         ctx.lineJoin = 'round';
         C.forEach((c, l) => {
@@ -614,7 +619,7 @@
         // shown until the first move, so newcomers know the ring is the handle
         if (!S.moved) {
           const left = qx > W - 90;
-          ctx.font = '500 13px Archivo, sans-serif';
+          ctx.font = '500 13px Geist, sans-serif';
           ctx.textAlign = left ? 'right' : 'left'; ctx.textBaseline = 'middle';
           ctx.lineWidth = 3; ctx.strokeStyle = P.paper;
           ctx.strokeText('drag me', qx + (left ? -16 : 16), qy);
@@ -673,13 +678,13 @@
 
     function renderText() {
       const v = S.view;
-      renderScore([R.hit, R.exact.length]);
+      count($('pg-recall'), [R.hit, R.exact.length]);
       $('pg-recall-label').textContent = `correct. Of the ${R.exact.length} points truly closest to your query, this many came back. Misses are close points in groups that weren't downloaded.`;
       $('pg-s-scored').textContent = `${C.length} of ${C.length}`;
       // the server can't tell real lists from padding, so it can't count these
-      $('pg-s-fetched').textContent = v === 'server' ? '····' : `${R.fetched.size} of ${bucketCount()}`;
-      $('pg-s-pir').textContent = bucketCount();
-      $('pg-s-ranked').textContent = v === 'server' ? '····' : R.cand.length;
+      count($('pg-s-fetched'), v === 'server' ? null : [R.fetched.size, bucketCount()]);
+      count($('pg-s-pir'), [bucketCount()]);
+      count($('pg-s-ranked'), v === 'server' ? null : [R.cand.length]);
       $('pg-ids').innerHTML = R.result.map((i) => v === 'server'
         ? '<li aria-label="hidden">····</li>'
         : `<li${v === 'plain' && !R.exact.includes(i) ? ' class="miss"' : ''}>#${String(i).padStart(4, '0')}</li>`).join('');
@@ -698,17 +703,22 @@
     const secrets = () => [$('pg-s-fetched'), $('pg-s-ranked'), ...$('pg-ids').children];
     let lost = null;
 
-    // rolls the digits that changed, unless the last change was only just now: during a fast drag they simply update
-    let score = [], changed = 0;
-    function renderScore(next) {
-      if (String(next) === String(score)) return;
-      const roll = score.length && performance.now() - changed > 250 && !still();
-      $('pg-recall').innerHTML = next.map((n, i) => [...String(n)].map((d, j, all) => {
-        const was = String(score[i]).at(j - all.length) ?? '';
-        return roll && was !== d ? `<span class="roll" data-was="${was}" style="--up:${n > score[i] ? 1 : -1}"><i>${d}</i></span>` : d;
-      }).join('')).join(' of ');
-      score = next; changed = performance.now();
+    // numbers whose digits spin to a new value (NumberFlow); plain text until it has loaded, dots for null
+    function count(el, nums) {
+      el.dataset.text = nums ? nums.join(' of ') : '';
+      if (!nums || !customElements.get('number-flow')) { el.textContent = nums ? el.dataset.text : '····'; return; }
+      if (!el.querySelector('number-flow')) {
+        el.replaceChildren(...nums.map(() => document.createElement('number-flow')));
+        if (nums[1] != null) el.firstChild.numberSuffix = ' of ';
+      }
+      [...el.children].forEach((f, i) => {
+        f.animated = !still();
+        f.transformTiming = { duration: 500, easing: 'cubic-bezier(.23, 1, .32, 1)' };
+        f.opacityTiming = { duration: 200, easing: 'ease-out' };
+        f.update(nums[i]);
+      });
     }
+    customElements.whenDefined('number-flow').then(() => schedule());
 
     let queued = false;
     function schedule() {
@@ -819,7 +829,7 @@
         const key = group.dataset.key;
         if (key === 'stage') return setStage(+btn.dataset.v, e.detail);
         press(group, btn, e.detail);
-        if (btn.dataset.v === 'server' && S.view !== 'server' && e.detail && !still()) lost = secrets().map((el) => el.textContent);
+        if (btn.dataset.v === 'server' && S.view !== 'server' && e.detail && !still()) lost = secrets().map((el) => el.dataset.text || el.textContent);
         S[key] = btn.dataset.v;
         if (key === 'dataset') update(3); else schedule();
       });

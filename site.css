@@ -1,5 +1,7 @@
 /* Shared by every page. Light is the default; html[data-theme=dark] is set before paint by the script in each <head>. */
-@font-face { font-family: Archivo; font-weight: 100 900; font-display: swap; src: url(fonts/archivo-latin.woff2) format('woff2'); }
+/* big titles in Geist Serif (one weight), everything else in Geist */
+@font-face { font-family: 'Geist Serif'; font-display: swap; size-adjust: 94.7%; src: url(fonts/geist-serif.woff2) format('woff2'); }
+@font-face { font-family: Geist; font-weight: 100 900; font-display: swap; src: url(fonts/geist.woff2) format('woff2'); }
 :root {
   --bg: #e2e2e2; --fg: #000; --mut: #4a4a4a;
   --line: color-mix(in srgb, var(--fg) 18%, transparent);
@@ -18,8 +20,9 @@ button { color: inherit; background: none; border: 0; cursor: pointer; }
 a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
 html { background: var(--bg); color-scheme: light; scroll-behavior: smooth; scroll-padding-top: var(--hh); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html.lenis { scroll-behavior: auto; }
-body { overflow-x: clip; color: var(--fg); font: 500 16px/1.42 Archivo, system-ui, sans-serif; letter-spacing: -.005em; -webkit-font-smoothing: antialiased; }
+body { overflow-x: clip; color: var(--fg); font: 500 16px/1.42 Geist, system-ui, sans-serif; letter-spacing: -.005em; -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { text-wrap: balance; }
+.hero h1, .works h3, .about h2, .say, .paper-hero h1, .value, .note h1 { font-family: 'Geist Serif', Georgia, serif; letter-spacing: -.045em; word-spacing: .05em; }
 main:focus, section:focus { outline: none; }
 :focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
 ::selection { background: var(--fg); color: var(--bg); }
@@ -48,6 +51,9 @@ header nav { display: flex; gap: 0 24px; margin-left: auto; white-space: nowrap;
 html:not([data-theme=dark]) .sun, html[data-theme=dark] .moon { display: none; }
 @media (hover: hover) {
   header nav a:hover, .back:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+  /* with animations on (site.js), the same line draws in from the left and leaves to the right */
+  .lively :is(header nav a, .back) { background: linear-gradient(currentColor, currentColor) no-repeat 100% calc(100% - 7.3px) / 0 1px; transition: background-size .3s ease; }
+  .lively :is(header nav a, .back):hover { text-decoration: none; background-position-x: 0; background-size: 100% 1px; }
 }
 
 /* links and buttons */
@@ -70,7 +76,7 @@ html:not([data-theme=dark]) .sun, html[data-theme=dark] .moon { display: none; }
 
 /* first screen */
 .hero { min-height: calc(100svh - var(--hh)); display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding-bottom: 26px; }
-.hero h1 { font-size: 8.7vw; line-height: .88; letter-spacing: -.06em; margin-left: -.05em; padding-top: 4px; }
+.hero h1 { font-size: 8.7vw; line-height: .88; margin-left: -.02em; padding-top: 4px; }
 .hero h1 > span { display: block; }
 .hero-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
 .hero .lead { max-width: 33em; font-size: 17px; text-wrap: pretty; }
@@ -78,7 +84,7 @@ html:not([data-theme=dark]) .sun, html[data-theme=dark] .moon { display: none; }
 .tone:active, .scroll-hint:active { transform: scale(.95); }
 .scroll-hint svg { display: block; width: 14px; height: 34px; }
 
-/* text that rolls over to something new (hero, playground score): --up is 1 to roll upwards, -1 down */
+/* text that rolls over to something new (hero): --up is 1 to roll upwards, -1 down */
 .roll { position: relative; }
 .roll, .roll i { display: inline-block; font-style: normal; }
 .roll i { animation: roll-in .2s var(--ease); }
@@ -91,7 +97,7 @@ html:not([data-theme=dark]) .sun, html[data-theme=dark] .moon { display: none; }
 .intro { max-width: 30em; color: var(--mut); text-wrap: pretty; }
 .works { padding-top: 22px; }
 .works a { display: grid; grid-template-columns: 1fr 24vw; gap: 0 24px; align-items: center; border-top: 1px solid var(--line); padding: 12px 0; }
-.works h3 { font-size: 4.5vw; line-height: .95; letter-spacing: -.05em; padding-bottom: .08em; }
+.works h3 { font-size: 4.5vw; line-height: .95; padding-bottom: .08em; }
 .meta { color: var(--mut); }
 @media (hover: hover) {
   .works a { transition: opacity .15s; }
@@ -100,15 +106,17 @@ html:not([data-theme=dark]) .sun, html[data-theme=dark] .moon { display: none; }
 
 /* home: about and contact */
 .about { padding-top: 130px; display: grid; grid-template-columns: 1fr 1fr; gap: 26px 24px; }
-.about h2 { font-size: 3.3vw; line-height: 1; letter-spacing: -.045em; }
+.about h2 { font-size: 3.3vw; line-height: 1; }
 .about .text { font-size: 19px; max-width: 38em; text-wrap: pretty; }
 .facts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding-top: 40px; }
 .facts h3 { color: var(--mut); }
 .facts li { display: flex; justify-content: space-between; gap: 24px; border-top: 1px solid var(--line); padding: 9px 0; }
 .facts li span + span { color: var(--mut); white-space: nowrap; }
 .contact { padding-top: 130px; }
-.say { font-size: 12.2vw; line-height: .86; letter-spacing: -.065em; margin-left: -.04em; padding-bottom: 60px; }
-.say span span { transition: font-weight .3s var(--ease); } /* letters, split up by site.js */
+.say { font-size: 12.2vw; line-height: .96; padding-bottom: 60px; }
+/* letters, split up and lifted by site.js */
+.say > span { white-space: pre; }
+.say span span { display: inline-block; transition: translate .35s var(--ease); }
 .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
 .ways > div { border-top: 1px solid var(--line); padding-top: 9px; }
 .ways h3 { color: var(--mut); padding-bottom: 6px; }
@@ -119,7 +127,7 @@ footer { padding: 90px var(--edge) 24px; color: var(--mut); font-size: 15px; }
 
 /* project pages */
 .paper-hero { padding-bottom: 60px; }
-.paper-hero h1 { font-size: 7.4vw; line-height: .9; letter-spacing: -.06em; margin-left: -.05em; padding: 4px 0 .7em; }
+.paper-hero h1 { font-size: 7.4vw; line-height: .96; margin-left: -.02em; padding: 4px 0 .7em; }
 .paper-subtitle { font-size: clamp(19px, 2vw, 30px); line-height: 1.18; letter-spacing: -.025em; text-wrap: pretty; }
 .paper-subtitle, .paper-meta-strip { margin-left: calc((100% + 48px) / 3); max-width: 32em; }
 .paper-meta-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 22px; max-width: none; color: var(--mut); }
@@ -138,7 +146,7 @@ footer { padding: 90px var(--edge) 24px; color: var(--mut); font-size: 15px; }
 .steps p { color: var(--mut); }
 .highlights { display: grid; grid-template-columns: 1fr 1fr; gap: 34px 24px; }
 .highlight span { display: block; }
-.highlight .value { font-size: 6.4vw; line-height: .9; letter-spacing: -.06em; padding-bottom: 10px; }
+.highlight .value { font-size: 6.4vw; line-height: .9; padding-bottom: 10px; }
 .highlight .value span { display: inline; letter-spacing: -.02em; } /* or the units keep the big number's spacing */
 .highlight .label { max-width: 22em; color: var(--mut); }
 .author-list, .info-grid, .keyword-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
@@ -151,7 +159,7 @@ footer { padding: 90px var(--edge) 24px; color: var(--mut); font-size: 15px; }
 
 /* short message pages (wip, 404) */
 .note { min-height: calc(100svh - var(--hh)); display: flex; flex-direction: column; gap: 20px; padding: 4px var(--edge) 26px; }
-.note h1 { font-size: 8.7vw; line-height: .88; letter-spacing: -.06em; margin: 0 0 auto -.05em; }
+.note h1 { font-size: 8.7vw; line-height: .96; margin: 0 0 auto -.02em; }
 .note p { max-width: 33em; font-size: 17px; }
 
 /* cursor, added by site.js for a mouse only */
@@ -159,7 +167,7 @@ footer { padding: 90px var(--edge) 24px; color: var(--mut); font-size: 15px; }
 .cursor { position: fixed; top: 0; left: 0; width: 10px; height: 10px; border: 1px solid #fff; border-radius: 50%; background: #fff; mix-blend-mode: difference; pointer-events: none; z-index: 9999; opacity: 0; will-change: transform; transition: width .4s cubic-bezier(.22,.61,.36,1), height .4s cubic-bezier(.22,.61,.36,1), background .32s cubic-bezier(.22,.61,.36,1); }
 .cursor.hover { width: 48px; height: 48px; background: transparent; }
 .cursor.view { width: 80px; height: 80px; }
-.cursor::after { content: 'VIEW'; position: absolute; inset: 0; display: grid; place-items: center; font: 600 11px/1 Archivo, sans-serif; letter-spacing: .12em; color: #fff; opacity: 0; transition: opacity .12s; }
+.cursor::after { content: 'VIEW'; position: absolute; inset: 0; display: grid; place-items: center; font: 600 11px/1 Geist, sans-serif; letter-spacing: .12em; color: #fff; opacity: 0; transition: opacity .12s; }
 .cursor.view::after { opacity: 1; transition: opacity .15s .15s; }
 /* solid over the big titles, or VIEW can't be read */
 html .cursor.view.hover { background: var(--fg); border-color: var(--fg); mix-blend-mode: normal; }

@@ -101,6 +101,7 @@
 
   /* magnetic buttons: they lean a few px towards the mouse, the label a little further; site.css lets go when it leaves */
   const lively = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches;
+  root.classList.toggle('lively', lively);
   if (lively) $$('.cta, .copy-email, .scroll-hint').forEach((a) => {
     const label = document.createElement('span'); label.className = 'pull';
     label.append(...a.childNodes); a.append(label);
@@ -132,26 +133,39 @@
     addEventListener('pageshow', (e) => { if (e.persisted) sync(); });
   }
 
-  /* the contact heading: letters near the mouse get bolder, then settle back; site.css smooths the change */
+  /* the contact heading: letters near the mouse lift, then settle back; site.css smooths the change */
   const say = lively && $('.say');
-  if (say) {
-    say.setAttribute('aria-label', say.textContent.trim().replace(/\s+/g, ' ')); // read as a sentence, not letter by letter
+  if (say) document.fonts.ready.then(() => {
+    const size = parseFloat(getComputedStyle(say).fontSize), lefts = [], range = document.createRange();
     const all = document.createElement('span'); all.setAttribute('aria-hidden', 'true');
-    all.append(...[...say.childNodes].flatMap((n) => n.nodeType !== Node.TEXT_NODE ? n : [...n.data.trim()].map((c) => Object.assign(document.createElement('span'), { textContent: c }))));
+    for (const n of say.childNodes) {
+      if (n.nodeType !== Node.TEXT_NODE) { all.append(n.cloneNode()); continue; }
+      const from = n.data.search(/\S/);
+      [...n.data.trim()].forEach((c, i) => {
+        range.setStart(n, from + i); range.setEnd(n, from + i + 1); lefts.push(range.getBoundingClientRect().left);
+        all.append(Object.assign(document.createElement('span'), { textContent: c }));
+      });
+    }
+    say.setAttribute('aria-label', say.textContent.trim().replace(/\s+/g, ' ')); // read as a sentence, not letter by letter
     say.replaceChildren(all);
-    const letters = $$('span span', say);
+    // letters on their own lose the font's kerning, so each gets back the gap it had
+    const letters = $$('span span', say); let drift = 0;
+    letters.map((l) => l.getBoundingClientRect().left).forEach((x, i) => {
+      const d = lefts[i] - x, first = letters[i].previousSibling?.nodeName !== 'SPAN';
+      letters[i].style.marginLeft = `${(d - (first ? 0 : drift)) / size}em`; drift = d;
+    });
     let at = null; // each letter's middle, measured while all are at rest, or they would run from the mouse
     addEventListener('resize', () => { at = null; });
     say.addEventListener('pointermove', (e) => {
       at ||= letters.map((l) => { const r = l.getBoundingClientRect(); return [r.left + r.width / 2 + scrollX, r.top + r.height / 2 + scrollY]; });
-      const reach = 1.5 * parseFloat(getComputedStyle(say).fontSize);
+      const reach = 1.3 * parseFloat(getComputedStyle(say).fontSize);
       letters.forEach((l, i) => {
         const near = Math.max(0, 1 - Math.hypot(e.pageX - at[i][0], e.pageY - at[i][1]) / reach);
-        l.style.fontWeight = Math.round(500 + 400 * near * near * (3 - 2 * near));
+        l.style.translate = `0 ${-.09 * near * near * (3 - 2 * near)}em`;
       });
     });
-    say.addEventListener('pointerleave', () => letters.forEach((l) => { l.style.fontWeight = ''; }));
-  }
+    say.addEventListener('pointerleave', () => letters.forEach((l) => { l.style.translate = ''; }));
+  });
 
   let cursor = null, x = 0, y = 0, tx = 0, ty = 0, last = 0;
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
