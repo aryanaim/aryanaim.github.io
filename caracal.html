@@ -35,7 +35,7 @@
 </script>
 <link rel="preload" href="fonts/geist-serif.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="site.css?v=10" />
+<link rel="stylesheet" href="site.css?v=11" />
 <style>
   /* playground: a small 2-D index you can search. The map is redrawn on input only; just the controls move. */
   :root { --map: #f7f7f7; }
@@ -89,7 +89,7 @@
   @media (hover: hover) { .seg button:hover, .pg-btn:not(:disabled):hover { border-color: var(--fg); } }
 
   .pg-canvas-wrap { width: min(100%, 68vh); aspect-ratio: 1; margin-inline: auto; }
-  #pg-canvas { display: block; width: 100%; height: 100%; background: var(--map); touch-action: none; /* dragging the query must not scroll the page */ }
+  #pg-canvas { display: block; width: 100%; height: 100%; background: var(--map); touch-action: manipulation; }
   .pg-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--mut); }
   .pg-legend i { font-style: normal; color: var(--fg); margin-right: 6px; }
   /* the canvas marks, drawn in CSS so the legend matches them exactly */
@@ -143,6 +143,7 @@
   @media (pointer: coarse) {
     .seg button, .seg-fill span, .pg-btn { padding: 11px 14px; }
     .pg-more summary { padding-block: 12px; }
+    .pg-field input[type="range"] { position: relative; height: 44px; margin-block: -14px; } /* taller for a finger, in the same space and over the text next to it */
   }
 </style>
 </head>
@@ -369,8 +370,8 @@
 <footer>© 2026 aryan mondal</footer>
 
 <script src="https://unpkg.com/lenis@1.1.20/dist/lenis.min.js"></script>
-<script src="gpu.js?v=10"></script>
-<script src="site.js?v=10"></script>
+<script src="gpu.js?v=11"></script>
+<script src="site.js?v=11"></script>
 <script type="module" src="number-flow.js"></script>
 <script>
   /* ── playground: a 2-D Caracal index, searched in the clear so each view can
@@ -803,7 +804,7 @@
     const grab = (el, out) => {
       if (still()) return;
       held = el; goal = x = thumb(el); lean = spin = 0;
-      tip.textContent = out.textContent; tip.style.top = el.offsetTop - 8 + 'px'; tip.classList.add('on');
+      tip.textContent = out.textContent; tip.style.top = el.offsetTop + el.offsetHeight / 2 - 16 + 'px'; tip.classList.add('on');
       el.parentElement.append(tip);
       if (!raf) swing(performance.now());
     };
@@ -840,13 +841,33 @@
     $('pg-regen').addEventListener('click', () => { S.seed = (S.seed * 48271) % 2147483647; update(3); announce(); });
 
     const moveTo = (x, y) => { S.q = [clamp(x), clamp(y)]; S.moved = true; runSearch(); schedule(); };
-    const fromEvent = (e) => {
+    const at = (e) => {
       const r = canvas.getBoundingClientRect(), u = (v) => (v / r.width) * 2 * SPAN - SPAN;
-      moveTo(u(e.clientX - r.left), u(e.clientY - r.top));
+      return [u(e.clientX - r.left), u(e.clientY - r.top)];
     };
-    canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); fromEvent(e); });
-    canvas.addEventListener('pointermove', (e) => { if (canvas.hasPointerCapture(e.pointerId)) fromEvent(e); });
-    canvas.addEventListener('pointerup', announce);
+    // how far the ring's centre is from the pointer, or null if that is more than `reach` px
+    const hold = (e, reach) => {
+      const [x, y] = at(e), off = [S.q[0] - x, S.q[1] - y];
+      return Math.hypot(...off) < (reach / canvas.clientWidth) * 2 * SPAN ? off : null;
+    };
+    /* A mouse can drag from anywhere on the map. A finger drags only from the ring: elsewhere a tap moves the ring
+       and a swipe scrolls the page. The ring keeps the distance it was taken hold at (grip). */
+    let grip = null;
+    canvas.addEventListener('touchstart', (e) => { if (grip || hold(e.changedTouches[0], 28)) e.preventDefault(); }, { passive: false });
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!e.isPrimary) return;
+      const mouse = e.pointerType === 'mouse';
+      grip = hold(e, mouse ? 14 : 28);
+      if (mouse && !grip) { grip = [0, 0]; moveTo(...at(e)); }
+      if (grip) canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!grip || !e.isPrimary) return;
+      const [x, y] = at(e);
+      moveTo(x + grip[0], y + grip[1]);
+    });
+    canvas.addEventListener('pointerup', (e) => { if (e.isPrimary && !grip) moveTo(...at(e)); announce(); });
+    canvas.addEventListener('lostpointercapture', (e) => { if (e.isPrimary) grip = null; });
     canvas.addEventListener('keydown', (e) => {
       const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       if (!dir) return;

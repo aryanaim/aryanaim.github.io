@@ -75,9 +75,12 @@
  > ^ <    found a bug? mail aryanmondal@umass.edu
           PGP key: ${new URL('publickey.asc', $('link[rel=stylesheet]').href).href}`, 'font: 12px/1.5 monospace');
 
+  addEventListener('touchstart', () => {}, { passive: true }); // iPhones show :active only on a page that listens for touches
+
   /* Without hardware acceleration every animated frame is painted on the CPU,
      so smooth scrolling and the cursor are left to the browser. */
   if (window.__NO_GPU !== false) return; // set by gpu.js; if that failed to load, nothing moves either
+  root.classList.add('gpu');
 
   let lenis = null;
   if (window.Lenis && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
