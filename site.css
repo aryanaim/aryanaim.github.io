@@ -114,7 +114,7 @@ html:not([data-theme=dark]) .sun, html[data-theme=dark] .moon { display: none; }
 .about { padding-top: 130px; display: grid; grid-template-columns: 1fr 1fr; gap: 26px 24px; }
 .about h2 { font-size: 3.3vw; line-height: 1; }
 .about .text { font-size: 19px; max-width: 38em; text-wrap: pretty; }
-.facts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding-top: 40px; }
+.facts { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding-top: 40px; }
 .facts h3 { color: var(--mut); }
 .facts li { display: flex; justify-content: space-between; gap: 24px; border-top: 1px solid var(--line); padding: 9px 0; }
 .facts li span + span { color: var(--mut); white-space: nowrap; }

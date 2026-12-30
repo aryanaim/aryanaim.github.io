@@ -173,10 +173,13 @@
       tx = e.clientX; ty = e.clientY;
       if (!cursor.style.opacity) { x = tx; y = ty; cursor.style.opacity = 1; document.body.classList.add('custom-cursor'); }
     }, { passive: true });
-    addEventListener('pointerover', (e) => {
-      const a = e.target.closest?.('a, button, summary');
+    const over = (el) => {
+      const a = el?.closest?.('a, button, summary');
       cursor.classList.toggle('hover', !!a); cursor.classList.toggle('view', !!a?.closest('.works'));
-    });
+    };
+    addEventListener('pointerover', (e) => over(e.target));
+    // scrolling moves the page under a mouse that is still, and the browser may not report it until the mouse moves
+    addEventListener('scroll', () => { if (cursor.style.opacity) over(document.elementFromPoint(tx, ty)); }, { passive: true });
   }
   if (lenis || cursor) requestAnimationFrame(function frame(t) {
     lenis?.raf(t);
