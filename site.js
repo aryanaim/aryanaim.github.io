@@ -77,17 +77,7 @@
 
   /* Without hardware acceleration every animated frame is painted on the CPU,
      so smooth scrolling and the cursor are left to the browser. */
-  const noGpu = window.__NO_GPU = (() => {
-    try {
-      const gl = document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true });
-      if (!gl) return true;
-      const info = gl.getExtension('WEBGL_debug_renderer_info');
-      const name = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-      return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
-    } catch { return true; }
-  })();
-  if (noGpu) return;
+  if (window.__NO_GPU !== false) return; // set by gpu.js; if that failed to load, nothing moves either
 
   let lenis = null;
   if (window.Lenis && !matchMedia('(prefers-reduced-motion: reduce)').matches) {

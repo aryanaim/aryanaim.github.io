@@ -46,7 +46,8 @@
 </script>
 <link rel="preload" href="fonts/geist-serif.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="site.css?v=8" />
+<link rel="stylesheet" href="site.css?v=9" />
+<script src="gpu.js?v=9"></script>
 <link rel="expect" href="#contact" blocking="render" />
 <script>
   // Marks the title you opened, so it can grow into that page's heading and shrink back on return (site.css).
@@ -92,6 +93,31 @@
     <span>a security researcher</span>
     <span>building <span class="swap">systems</span></span>
   </h1>
+  <script>
+    // The first line rolls in letter by letter, once per visit (.hello in site.css). Here, so it is hidden before the first paint.
+    try {
+      const first = !sessionStorage.getItem('hello') && !document.referrer.startsWith(location.origin);
+      sessionStorage.setItem('hello', 1);
+      if (first && window.__NO_GPU === false && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        const line = document.querySelector('.hero h1 span'), text = line.firstChild, range = document.createRange();
+        const slot = document.createElement('span'); slot.setAttribute('aria-hidden', 'true');
+        const done = () => { slot.remove(); line.classList.remove('hello'); };
+        line.classList.add('hello');
+        // the font decides where each letter goes; if it is slow, the line just appears
+        Promise.race([document.fonts.load('1em "Geist Serif"'), new Promise((_, late) => setTimeout(late, 600))]).then(() => {
+          const from = line.getBoundingClientRect().left;
+          [...text.data].forEach((c, i) => {
+            range.setStart(text, i); range.setEnd(text, i + 1);
+            const letter = document.createElement('i'); letter.textContent = c;
+            letter.style.left = range.getBoundingClientRect().left - from + 'px'; letter.style.animationDelay = i * 25 + 'ms';
+            slot.append(letter);
+          });
+          slot.lastChild.addEventListener('animationend', done);
+          line.append(slot);
+        }).catch(done);
+      }
+    } catch { /* storage blocked: no roll */ }
+  </script>
   <div class="hero-foot">
     <a class="scroll-hint" href="#projects" aria-label="scroll to projects"><svg viewBox="0 0 10 24" aria-hidden="true"><path d="M5 1 V22 M1 18 L5 22 L9 18" fill="none" stroke="currentColor" stroke-width="1"/></svg></a>
     <p class="lead">
@@ -185,7 +211,7 @@
 <footer>© 2026 aryan mondal</footer>
 
 <script src="https://unpkg.com/lenis@1.1.20/dist/lenis.min.js"></script>
-<script src="site.js?v=8"></script>
+<script src="site.js?v=9"></script>
 <script data-goatcounter="https://aryanaim.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

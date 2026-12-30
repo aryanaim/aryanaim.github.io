@@ -84,6 +84,12 @@ html:not([data-theme=dark]) .sun, html[data-theme=dark] .moon { display: none; }
 .tone:active, .scroll-hint:active { transform: scale(.95); }
 .scroll-hint svg { display: block; width: 14px; height: 34px; }
 
+/* the first line rolling in (index.html): its own text keeps its place, unseen, under letters that rise through a slot */
+.hello { position: relative; color: transparent; }
+.hello span { position: absolute; inset: 0; clip-path: inset(-.06em -1em -.1em); color: var(--fg); }
+.hello i { position: absolute; font-style: normal; animation: hello .5s var(--ease) backwards; }
+@keyframes hello { from { transform: translateY(1.2em); } }
+
 /* text that rolls over to something new (hero): --up is 1 to roll upwards, -1 down */
 .roll { position: relative; }
 .roll, .roll i { display: inline-block; font-style: normal; }
