@@ -7,7 +7,8 @@
   --line: color-mix(in srgb, var(--fg) 18%, transparent);
   --edge: 24px; --hh: 45px;
   --mono: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
-  --ease: cubic-bezier(.23, 1, .32, 1); --soft: cubic-bezier(.33, 0, .67, 1);
+  --ease: cubic-bezier(.33, 0, .67, 1); /* After Effects' Easy Ease, for all motion */
+  --follow: cubic-bezier(.23, 1, .32, 1); /* only while chasing the mouse: each move restarts it, which holds Easy Ease back to half the distance */
 }
 html[data-theme=dark] { --bg: #191919; --fg: #fff; --mut: #b0b0b0; color-scheme: dark; }
 
@@ -52,7 +53,7 @@ html:not([data-theme=dark]) .sun, html[data-theme=dark] .moon { display: none; }
 @media (hover: hover) {
   header nav a:hover, .back:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
   /* with animations on (site.js), the same line draws in from the left and leaves to the right */
-  .lively :is(header nav a, .back) { background: linear-gradient(currentColor, currentColor) no-repeat 100% calc(100% - 7.3px) / 0 1px; transition: background-size .3s ease, opacity .2s var(--soft); }
+  .lively :is(header nav a, .back) { background: linear-gradient(currentColor, currentColor) no-repeat 100% calc(100% - 7.3px) / 0 1px; transition: background-size .3s var(--ease), opacity .2s var(--ease); }
   .lively :is(header nav a, .back):hover { text-decoration: none; background-position-x: 0; background-size: 100% 1px; }
 }
 
@@ -62,10 +63,10 @@ html:not([data-theme=dark]) .sun, html[data-theme=dark] .moon { display: none; }
 .cta { background: var(--fg); color: var(--bg); }
 .cta.ghost, .copy-email { background: none; color: var(--fg); }
 .cta:active, .copy-email:active { transform: scale(.97); }
-/* magnetic buttons (site.js pulls them): quick to follow the mouse, springy to let go */
+/* magnetic buttons (site.js pulls them): quick to follow the mouse, eased back when it leaves */
 .pull { display: inline-block; }
-.cta, .copy-email, .scroll-hint, .pull { transition: transform .16s var(--ease), translate .5s cubic-bezier(.34, 1.56, .64, 1); }
-:is(.cta, .copy-email, .scroll-hint):hover, :is(.cta, .copy-email, .scroll-hint):hover .pull { transition-duration: .16s, .2s; transition-timing-function: var(--ease); }
+.cta, .copy-email, .scroll-hint, .pull { transition: transform .16s var(--ease), translate .5s var(--ease); }
+:is(.cta, .copy-email, .scroll-hint):hover, :is(.cta, .copy-email, .scroll-hint):hover .pull { transition-duration: .16s, .2s; transition-timing-function: var(--ease), var(--follow); }
 :is(.cta, .copy-email, .scroll-hint):not(:hover), :is(.cta, .copy-email, .scroll-hint):not(:hover) .pull { translate: none !important; }
 @media (hover: hover) { .cta:hover, .cta.ghost:hover, .copy-email:hover { background: color-mix(in srgb, var(--fg) 82%, var(--bg)); color: var(--bg); } }
 .cta-row { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -75,7 +76,7 @@ html:not([data-theme=dark]) .sun, html[data-theme=dark] .moon { display: none; }
 .is-copied .label-done { opacity: 1; }
 /* pressing a link fades it, letting go brings it back, eased at both ends. In a work the title and note fade, not the row:
    the title is lifted out of its row as the page opens, and would jump back to full strength. */
-html:where(.gpu) a:not(.cta, .scroll-hint, .works a), .gpu .works a > * { transition: opacity .2s var(--soft); }
+html:where(.gpu) a:not(.cta, .scroll-hint, .works a), .gpu .works a > * { transition: opacity .2s var(--ease); }
 a:not(.cta, .scroll-hint, .works a):active, .works a:active > * { opacity: .5; }
 
 /* first screen */
@@ -110,7 +111,7 @@ a:not(.cta, .scroll-hint, .works a):active, .works a:active > * { opacity: .5; }
 .works h3 { font-size: 4.5vw; line-height: .95; padding-bottom: .08em; }
 .meta { color: var(--mut); }
 @media (hover: hover) {
-  .works a { transition: opacity .15s; }
+  .works a { transition: opacity .15s var(--ease); }
   .works:hover li:not(:hover) a { opacity: .38; }
 }
 
@@ -126,7 +127,8 @@ a:not(.cta, .scroll-hint, .works a):active, .works a:active > * { opacity: .5; }
 .say { font-size: 12.2vw; line-height: .96; padding-bottom: 60px; }
 /* letters, split up and lifted by site.js */
 .say > span { white-space: pre; }
-.say span span { display: inline-block; transition: translate .35s var(--ease); }
+.say span span { display: inline-block; transition: translate .35s var(--follow); }
+.say:not(:hover) span span { transition-timing-function: var(--ease); }
 .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
 .ways > div { border-top: 1px solid var(--line); padding-top: 9px; }
 .ways h3 { color: var(--mut); padding-bottom: 6px; }
@@ -174,11 +176,11 @@ footer { padding: 90px var(--edge) 24px; color: var(--mut); font-size: 15px; }
 
 /* cursor, added by site.js for a mouse only */
 .custom-cursor, .custom-cursor * { cursor: none !important; }
-.cursor { position: fixed; top: 0; left: 0; width: 10px; height: 10px; border: 1px solid #fff; border-radius: 50%; background: #fff; mix-blend-mode: difference; pointer-events: none; z-index: 9999; opacity: 0; will-change: transform; transition: width .4s cubic-bezier(.22,.61,.36,1), height .4s cubic-bezier(.22,.61,.36,1), background .32s cubic-bezier(.22,.61,.36,1); }
+.cursor { position: fixed; top: 0; left: 0; width: 10px; height: 10px; border: 1px solid #fff; border-radius: 50%; background: #fff; mix-blend-mode: difference; pointer-events: none; z-index: 9999; opacity: 0; will-change: transform; transition: width .4s var(--ease), height .4s var(--ease), background .32s var(--ease); }
 .cursor.hover { width: 48px; height: 48px; background: transparent; }
 .cursor.view { width: 80px; height: 80px; }
-.cursor::after { content: 'VIEW'; position: absolute; inset: 0; display: grid; place-items: center; font: 600 11px/1 Geist, sans-serif; letter-spacing: .12em; color: #fff; opacity: 0; transition: opacity .12s; }
-.cursor.view::after { opacity: 1; transition: opacity .15s .15s; }
+.cursor::after { content: 'VIEW'; position: absolute; inset: 0; display: grid; place-items: center; font: 600 11px/1 Geist, sans-serif; letter-spacing: .12em; color: #fff; opacity: 0; transition: opacity .12s var(--ease); }
+.cursor.view::after { opacity: 1; transition: opacity .15s .15s var(--ease); }
 /* solid over the big titles, or VIEW can't be read */
 html .cursor.view.hover { background: var(--fg); border-color: var(--fg); mix-blend-mode: normal; }
 html .cursor.view::after { color: var(--bg); }
@@ -214,7 +216,8 @@ html .cursor.view::after { color: var(--bg); }
 }
 
 /* page changes and the dark mode switch */
-::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; animation-timing-function: ease; }
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-timing-function: var(--ease); }
+::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
 /* opening a work: its title grows from the list into the page's heading, and shrinks back on return.
    --grow is the new title's font size over the old one's, so both stay the same size as they cross. */
 html { --grow: calc(7.4 / 4.5); }
@@ -228,21 +231,21 @@ html:has(.works) { --grow: calc(4.5 / 7.4); }
   html:active-view-transition-type(page) :is(.logo, .back) { view-transition-name: home; }
   /* the old page clears before the new one arrives, so the title crosses an empty page */
   html:active-view-transition-type(page)::view-transition { background: var(--bg); }
-  html:active-view-transition-type(page)::view-transition-old(root) { animation: vt-out .08s linear both; }
-  html:active-view-transition-type(page)::view-transition-new(root) { animation: vt-in .18s .1s ease both; }
+  html:active-view-transition-type(page)::view-transition-old(root) { animation: vt-out .08s var(--ease) both; }
+  html:active-view-transition-type(page)::view-transition-new(root) { animation: vt-in .18s .1s var(--ease) both; }
   html:active-view-transition-type(page) :is(.paper-hero h1:not(.away), .works a.opened h3) { view-transition-name: title; }
 }
 ::view-transition-group(header), ::view-transition-group(home) { z-index: 1; animation-duration: .2s; }
-::view-transition-old(home) { inline-size: auto; animation: vt-out .08s linear both; }
-::view-transition-new(home) { inline-size: auto; animation: vt-in .12s .08s linear both; }
+::view-transition-old(home) { inline-size: auto; animation: vt-out .08s var(--ease) both; }
+::view-transition-new(home) { inline-size: auto; animation: vt-in .12s .08s var(--ease) both; }
 /* clicks do nothing until this ends, so it stays short */
-::view-transition-group(title) { animation-duration: .26s; animation-delay: .04s; animation-timing-function: var(--ease); }
+::view-transition-group(title) { animation-duration: .26s; animation-delay: .04s; }
 ::view-transition-old(title), ::view-transition-new(title) { inline-size: auto; transform-origin: 0 0; }
-::view-transition-old(title) { animation: vt-out .1s .04s linear both, title-old .26s .04s var(--ease) both; }
-::view-transition-new(title) { animation: vt-in .1s .04s linear both, title-new .26s .04s var(--ease) both; }
+::view-transition-old(title) { animation: vt-out .1s .04s var(--ease) both, title-old .26s .04s var(--ease) both; }
+::view-transition-new(title) { animation: vt-in .1s .04s var(--ease) both, title-new .26s .04s var(--ease) both; }
 /* no partner on the other page: fade with the page, without growing */
-::view-transition-old(title):only-child { animation: vt-out .08s linear both; }
-::view-transition-new(title):only-child { animation: vt-in .18s .1s ease both; }
+::view-transition-old(title):only-child { animation: vt-out .08s var(--ease) both; }
+::view-transition-new(title):only-child { animation: vt-in .18s .1s var(--ease) both; }
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; } }
 @keyframes title-old { to { transform: scale(var(--grow)); } }

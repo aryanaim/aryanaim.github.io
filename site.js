@@ -96,7 +96,7 @@
       e.preventDefault(); history.pushState(null, '', h);
       s.tabIndex = -1; s.focus({ preventScroll: true }); // keyboard focus follows the jump
       // from the real position: Lenis's own lags behind native scrolling (scrollbar, focus) and would miss
-      lenis.scrollTo(h === '#top' ? 0 : s.getBoundingClientRect().top + scrollY - header.offsetHeight, { duration: 1.5 });
+      lenis.scrollTo(h === '#top' ? 0 : s.getBoundingClientRect().top + scrollY - header.offsetHeight, { duration: 1.5, easing: (t) => t * t * (3 - 2 * t) }); // --ease in site.css
     }));
   }
 

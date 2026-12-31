@@ -35,7 +35,7 @@
 </script>
 <link rel="preload" href="fonts/geist-serif.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="site.css?v=11" />
+<link rel="stylesheet" href="site.css?v=12" />
 <style>
   /* playground: a small 2-D index you can search. The map is redrawn on input only; just the controls move. */
   :root { --map: #f7f7f7; }
@@ -57,12 +57,12 @@
   .pg-field small { font-size: 14px; line-height: 1.4; color: var(--mut); }
   .pg-field input[type="range"] { width: 100%; accent-color: var(--fg); }
   /* the value over a slider being dragged; it turns about its tip, and stays up long enough to swing upright */
-  .pg-tip { position: absolute; left: 0; z-index: 1; padding: 3px 9px; background: var(--fg); color: var(--bg); font-size: 14px; pointer-events: none; transform-origin: 50% calc(100% + 5px); opacity: 0; transition: opacity .15s .3s; }
-  .pg-tip.on { opacity: 1; transition: opacity .12s; }
+  .pg-tip { position: absolute; left: 0; z-index: 1; padding: 3px 9px; background: var(--fg); color: var(--bg); font-size: 14px; pointer-events: none; transform-origin: 50% calc(100% + 5px); opacity: 0; transition: opacity .15s .3s var(--ease); }
+  .pg-tip.on { opacity: 1; transition: opacity .12s var(--ease); }
   @starting-style { .pg-tip.on { opacity: 0; } }
   /* the number moves from the label to the bubble and back */
-  .pg-field output { transition: opacity .15s .3s; }
-  .pg-field:has(.pg-tip.on) output { opacity: 0; transition: opacity .12s; }
+  .pg-field output { transition: opacity .15s .3s var(--ease); }
+  .pg-field:has(.pg-tip.on) output { opacity: 0; transition: opacity .12s var(--ease); }
   .pg-tip::after { content: ""; position: absolute; top: 100%; left: 50%; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: var(--fg); }
   .pg-field label > span { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; }
   .pg-tag { color: var(--mut); font-size: 14px; } /* the real term, for readers who know it */
@@ -75,7 +75,7 @@
   .pg-more { interpolate-size: allow-keywords; }
   .pg-more::details-content { height: 0; opacity: 0; overflow: clip; overflow-clip-margin: 24px; /* room for focus rings and .pg-tip */ transition: height .15s var(--ease), opacity .15s var(--ease), content-visibility .15s allow-discrete; }
   .pg-more[open]::details-content { height: auto; opacity: 1; transition-duration: .2s; }
-  @media (prefers-reduced-motion: reduce) { .pg-more::details-content { transition: opacity .15s, content-visibility .15s allow-discrete !important; } }
+  @media (prefers-reduced-motion: reduce) { .pg-more::details-content { transition: opacity .15s var(--ease), content-visibility .15s allow-discrete !important; } }
 
   .pg-nav { display: flex; align-items: center; gap: 14px; }
   .seg, .seg-fill { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -118,8 +118,8 @@
   .pg-ids { display: flex; flex-wrap: wrap; gap: 4px 10px; }
   .pg-ids li { min-width: 5.2ch; } /* the same for #0000 and ····, so nothing moves between views */
   /* switching to the server view: each number drops and fades into the dots that hide it */
-  .pg-lost { position: relative; animation: pg-dots .2s calc(var(--i) * 15ms) backwards; }
-  .pg-lost::before { content: attr(data-was); content: attr(data-was) / ""; position: absolute; left: 0; white-space: nowrap; color: var(--fg); animation: pg-drop .2s calc(var(--i) * 15ms) both; }
+  .pg-lost { position: relative; animation: pg-dots .2s var(--ease) calc(var(--i) * 15ms) backwards; }
+  .pg-lost::before { content: attr(data-was); content: attr(data-was) / ""; position: absolute; left: 0; white-space: nowrap; color: var(--fg); animation: pg-drop .2s var(--ease) calc(var(--i) * 15ms) both; }
   @keyframes pg-dots { from { color: transparent; } }
   @keyframes pg-drop { to { opacity: 0; transform: translateY(8px); } }
   .pg-ids li.miss { color: var(--mut); text-decoration: underline dashed 1px; text-underline-offset: 4px; }
@@ -370,8 +370,8 @@
 <footer>© 2026 aryan mondal</footer>
 
 <script src="https://unpkg.com/lenis@1.1.20/dist/lenis.min.js"></script>
-<script src="gpu.js?v=11"></script>
-<script src="site.js?v=11"></script>
+<script src="gpu.js?v=12"></script>
+<script src="site.js?v=12"></script>
 <script type="module" src="number-flow.js"></script>
 <script>
   /* ── playground: a 2-D Caracal index, searched in the clear so each view can
@@ -705,6 +705,8 @@
     const secrets = () => [$('pg-s-fetched'), $('pg-s-ranked'), ...$('pg-ids').children];
     let lost = null;
 
+    const EASE = 'cubic-bezier(.33, 0, .67, 1)'; // --ease in site.css
+
     // numbers whose digits spin to a new value (NumberFlow); plain text until it has loaded, dots for null
     function count(el, nums) {
       el.dataset.text = nums ? nums.join(' of ') : '';
@@ -715,8 +717,8 @@
       }
       [...el.children].forEach((f, i) => {
         f.animated = !still();
-        f.transformTiming = { duration: 500, easing: 'cubic-bezier(.23, 1, .32, 1)' };
-        f.opacityTiming = { duration: 200, easing: 'ease-out' };
+        f.transformTiming = { duration: 500, easing: EASE };
+        f.opacityTiming = { duration: 200, easing: EASE };
         f.update(nums[i]);
       });
     }
@@ -754,7 +756,7 @@
       };
       fill.getAnimations().forEach((a) => a.cancel());
       group.classList.add('gliding');
-      fill.animate({ clipPath: [now || clip(from), clip(to)] }, { duration: 250, easing: 'cubic-bezier(.77, 0, .175, 1)' })
+      fill.animate({ clipPath: [now || clip(from), clip(to)] }, { duration: 250, easing: EASE })
         .onfinish = () => { fill.remove(); group.classList.remove('gliding'); };
     }
 
